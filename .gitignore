@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.DS_Store
+.pytest_cache/
+*.tmp
+war-room.html
+report.html
+x-outliers.html
+table-outliers.html

@@ -1,0 +1,61 @@
+{
+  "ai-agents": {
+    "name_en": "AI Agents & Coding Tools",
+    "name_zh": "AI 代理与编程工具",
+    "description_en": "Builders shipping Claude Code skills, MCP servers, coding agents, and open-source AI workflows.",
+    "description_zh": "专注 Claude Code 技能、MCP 协议、编程代理与开源工作流的活跃创作者。",
+    "github_query": "claude-code",
+    "min_stars": 50,
+    "max_stars": 20000,
+    "default_max_followers": 50000,
+    "default_multiplier": 5.0,
+    "seed_handles": [
+      "0x0funky",
+      "HiTw93",
+      "ethanplusai",
+      "max_sixty",
+      "j3ffallan",
+      "mirzajhanzaib",
+      "miqdadbadjuber",
+      "linsizhen"
+    ]
+  },
+  "mcp-ecosystem": {
+    "name_en": "MCP Servers & Agent Tooling",
+    "name_zh": "MCP 生态与代理工具链",
+    "description_en": "Open-source creators building Model Context Protocol servers, browser/CLI tooling, and developer automation.",
+    "description_zh": "构建模型上下文协议服务端、命令行自动化与开发者插件的创作者。",
+    "github_query": "mcp-server",
+    "min_stars": 50,
+    "max_stars": 15000,
+    "default_max_followers": 50000,
+    "default_multiplier": 5.0,
+    "seed_handles": []
+  },
+  "ui-design": {
+    "name_en": "UI/UX & Frontend Design Systems",
+    "name_zh": "UI/UX 设计与前端审美",
+    "description_en": "Design engineers sharing Tailwind components, animations, tokens, and high-craft web interfaces.",
+    "description_zh": "分享组件库、设计系统、微交互动效与高质感界面的前端设计工程师。",
+    "github_query": "design-system",
+    "min_stars": 50,
+    "max_stars": 15000,
+    "default_max_followers": 50000,
+    "default_multiplier": 5.0,
+    "seed_handles": []
+  },
+  "indie-saas": {
+    "name_en": "Indie SaaS & Build-in-Public",
+    "name_zh": "独立开发与出海 SaaS",
+    "description_en": "Solo founders & small teams sharing SaaS launches, distribution experiments, and growth teardowns.",
+    "description_zh": "分享产品发布、增长实验、数据复盘与独立变现的独立开发者与小团队。",
+    "github_query": "saas-starter",
+    "min_stars": 30,
+    "max_stars": 10000,
+    "default_max_followers": 50000,
+    "default_multiplier": 5.0,
+    "seed_handles": [
+      "densancar"
+    ]
+  }
+}

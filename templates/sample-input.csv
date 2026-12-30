@@ -1,0 +1,12 @@
+platform,creator,followers,title,url,published_at,views,likes,comments,shares,bookmarks,is_paid
+x,mira_builds,11400,Shipping v0.3 of my macOS menu bar timer today. Fixed two small sleep bugs.,https://x.com/mira_builds/status/200001,2026-12-03,1850,22,4,2,9,0
+x,mira_builds,11400,Weekend refactor notes: switched SQLite to WAL mode and cut p99 latency in half.,https://x.com/mira_builds/status/200002,2026-12-07,2400,31,5,3,14,0
+x,mira_builds,11400,"Stop paying $49/mo for creator research tools. I replaced my entire outlier workflow with 180 lines of stdlib Python + a single HTML dashboard.",https://x.com/mira_builds/status/200003,2026-12-11,44800,910,88,240,1860,0
+x,mira_builds,11400,Quick coffee check-in before diving into billing webhooks this morning.,https://x.com/mira_builds/status/200004,2026-12-16,1220,12,2,1,4,0
+x,mira_builds,11400,I analyzed 300 small-account breakout posts vs their own flops. 3 opening hook patterns showed up in 74% of winners.,https://x.com/mira_builds/status/200005,2026-12-22,31200,620,54,195,1340,0
+douyin,小王聊效率,8500,今天整理了一套桌面快捷方式合集，新人可以收藏备用。,https://example.com/douyin/101,2026-12-02,2400,68,12,9,34,0
+douyin,小王聊效率,8500,日常办公桌改造分享，换了个新支架顺手多了。,https://example.com/douyin/102,2026-12-05,3100,82,9,11,45,0
+douyin,小王聊效率,8500,为什么你做的汇报页总像AI塑料感？别换工具，改掉这1个排版间距质感立刻翻倍！,https://example.com/douyin/103,2026-12-10,46500,2120,214,490,1820,0
+douyin,小王聊效率,8500,周一开工日常记录，先泡杯手冲咖啡再写脚本。,https://example.com/douyin/104,2026-12-14,1900,45,5,2,18,0
+douyin,小王聊效率,8500,月薪5千和月薪3万写提示词到底差在哪？把两份实战指令放一起对比，3秒看懂。,https://example.com/douyin/105,2026-12-23,39800,1760,168,340,1540,0
+douyin,小王聊效率,8500,年末课程限时优惠入口,https://example.com/douyin/107,2026-12-26,78000,310,12,6,19,1
