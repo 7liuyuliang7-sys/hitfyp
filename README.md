@@ -64,7 +64,11 @@ Requires **Python 3.9+** only. No `pip install` needed.
 git clone https://github.com/7liuyuliang7-sys/hitfyp.git
 cd hitfyp
 
-# 1. Generate the interactive bilingual HTML war-room instantly (offline demo data)
+# 1. Start the interactive live-search web workbench (recommended!)
+python3 scripts/hitfyp.py serve
+# Open http://127.0.0.1:8787 -> type any niche keyword or @handles -> click "Search & Rank"
+
+# 2. Or generate a standalone offline HTML war-room instantly
 python3 scripts/hitfyp.py demo --html war-room.html
 
 # 2. Auto-discover niche X builders from a keyword & build a ranked TOP leaderboard

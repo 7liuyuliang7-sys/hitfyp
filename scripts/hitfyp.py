@@ -28,6 +28,7 @@ import argparse
 import concurrent.futures
 import csv
 import datetime as dt
+import http.server
 import json
 import math
 import os
@@ -43,13 +44,15 @@ import urllib.request
 from pathlib import Path
 from typing import Any
 
-VERSION = "1.1.0"
+VERSION = "1.2.1"
 FXEMBED_HOST = "api.fxtwitter.com"
 FXEMBED_BASE = f"https://{FXEMBED_HOST}/2"
 GITHUB_API_HOST = "api.github.com"
 GITHUB_API_BASE = f"https://{GITHUB_API_HOST}"
-ALLOWED_HTTPS_HOSTS = {FXEMBED_HOST, GITHUB_API_HOST}
+TRANSLATE_HOST = "translate.googleapis.com"
+ALLOWED_HTTPS_HOSTS = {FXEMBED_HOST, GITHUB_API_HOST, TRANSLATE_HOST}
 MAX_HTTP_BYTES = 5 * 1024 * 1024
+_TRANSLATE_CACHE: dict[tuple[str, str], str] = {}
 USER_AGENT = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/120 Safari/537.36"
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
@@ -166,6 +169,42 @@ def http_get_json(
     if host == FXEMBED_HOST and isinstance(data, dict) and data.get("code") and int(data["code"]) != 200:
         raise urllib.error.HTTPError(url, int(data["code"]), "fxembed upstream error", None, None)
     return data
+
+
+def translate_single(text: str, target_lang: str) -> str:
+    """Translate a short post title/snippet via public HTTPS endpoint with in-memory cache."""
+    clean = re.sub(r"\s+", " ", (text or "")).strip()[:320]
+    if not clean:
+        return ""
+    tl = "zh-CN" if target_lang == "zh" else "en"
+    key = (tl, clean)
+    if key in _TRANSLATE_CACHE:
+        return _TRANSLATE_CACHE[key]
+    url = (
+        f"https://{TRANSLATE_HOST}/translate_a/single?"
+        + urllib.parse.urlencode({"client": "gtx", "sl": "auto", "tl": tl, "dt": "t", "q": clean})
+    )
+    try:
+        data = http_get_json(url, timeout=8.0)
+        if isinstance(data, list) and data and isinstance(data[0], list):
+            translated = "".join(str(seg[0]) for seg in data[0] if isinstance(seg, list) and seg and seg[0])
+            translated = translated.strip()
+            if translated:
+                if len(_TRANSLATE_CACHE) > 2000:
+                    _TRANSLATE_CACHE.clear()
+                _TRANSLATE_CACHE[key] = translated
+                return translated
+    except Exception:
+        pass
+    return clean
+
+
+def translate_texts(texts: list[str], target_lang: str) -> list[str]:
+    clipped = [str(t or "")[:320] for t in texts[:30]]
+    if not clipped:
+        return []
+    with concurrent.futures.ThreadPoolExecutor(max_workers=6) as pool:
+        return list(pool.map(lambda s: translate_single(s, target_lang), clipped))
 
 
 def discover_handles_from_github(
@@ -379,6 +418,8 @@ def normalize_post_dict(raw: dict[str, Any]) -> dict[str, Any] | None:
         "creator": creator,
         "followers": parse_number(raw.get("followers")),
         "title": str(raw.get("title") or "").strip(),
+        "title_en": str(raw.get("title_en") or "").strip(),
+        "title_zh": str(raw.get("title_zh") or "").strip(),
         "url": str(raw.get("url") or "").strip(),
         "published_ts": ts,
         "published_date": published_iso,
@@ -482,10 +523,18 @@ def _parse_fxembed_statuses(payload: dict[str, Any], handle: str) -> tuple[list[
                 continue
         elif isinstance(reply_to, str) and reply_to.strip() and reply_to.strip().lower() != handle.lower():
             continue
+        article = s.get("article")
+        raw_text = str(s.get("text") or "").strip()
+        if isinstance(article, dict) and str(article.get("title") or "").strip():
+            art_title = str(article.get("title")).strip()
+            if not raw_text or re.fullmatch(r"https?://(?:x\.com|twitter\.com|t\.co)/\S+", raw_text):
+                raw_text = f"[Article] {art_title}"
+            elif art_title.lower() not in raw_text.lower():
+                raw_text = f"[Article] {art_title} — {raw_text}"
         post = normalize_post_dict({
             "creator": screen_name or handle,
             "followers": author.get("followers"),
-            "title": s.get("text") or "",
+            "title": raw_text,
             "url": s.get("url") or (f"https://x.com/{handle}/status/{s.get('id')}" if s.get("id") else ""),
             "published_at": s.get("created_timestamp") or s.get("created_at"),
             "views": s.get("views"),
@@ -918,6 +967,8 @@ def analyze_outliers(
                 "shares": int(post["shares"]) if post.get("shares") is not None else None,
                 "bookmarks": int(post["bookmarks"]) if post.get("bookmarks") is not None else None,
                 "snippet": snippet,
+                "title_en": sanitize_snippet(post.get("title_en", ""), max_len=200) if post.get("title_en") else "",
+                "title_zh": sanitize_snippet(post.get("title_zh", ""), max_len=200) if post.get("title_zh") else "",
                 **qual,
             }
 
@@ -1034,40 +1085,40 @@ def build_demo_posts() -> tuple[list[dict[str, Any]], float]:
     """Curated bilingual multi-platform fixture dataset for instant offline demo & GitHub Pages."""
     ref_ts = dt.datetime(2026, 12, 30, 0, 0, 0, tzinfo=dt.timezone.utc).timestamp()
     rows = [
-        {"platform": "x", "creator": "mira_builds", "followers": 11400, "published_at": "2026-12-03", "views": 1850, "likes": 22, "comments": 4, "shares": 2, "bookmarks": 9, "is_paid": False, "url": "https://x.com/mira_builds/status/200001", "title": "Shipping v0.3 of my macOS menu bar timer today. Fixed two small sleep bugs."},
-        {"platform": "x", "creator": "mira_builds", "followers": 11400, "published_at": "2026-12-07", "views": 2400, "likes": 31, "comments": 5, "shares": 3, "bookmarks": 14, "is_paid": False, "url": "https://x.com/mira_builds/status/200002", "title": "Weekend refactor notes: switched SQLite to WAL mode and cut p99 latency in half."},
-        {"platform": "x", "creator": "mira_builds", "followers": 11400, "published_at": "2026-12-11", "views": 44800, "likes": 910, "comments": 88, "shares": 240, "bookmarks": 1860, "is_paid": False, "url": "https://x.com/mira_builds/status/200003", "title": "Stop paying $49/mo for creator research tools. I replaced my entire outlier workflow with 180 lines of stdlib Python + a single HTML dashboard (open-source template inside)."},
-        {"platform": "x", "creator": "mira_builds", "followers": 11400, "published_at": "2026-12-16", "views": 1220, "likes": 12, "comments": 2, "shares": 1, "bookmarks": 4, "is_paid": False, "url": "https://x.com/mira_builds/status/200004", "title": "Quick coffee check-in before diving into billing webhooks this morning."},
-        {"platform": "x", "creator": "mira_builds", "followers": 11400, "published_at": "2026-12-22", "views": 31200, "likes": 620, "comments": 54, "shares": 195, "bookmarks": 1340, "is_paid": False, "url": "https://x.com/mira_builds/status/200005", "title": "I analyzed 300 small-account breakout posts vs their own flops. 3 opening hook patterns showed up in 74% of winners — side-by-side breakdown:"},
-        {"platform": "x", "creator": "mira_builds", "followers": 11400, "published_at": "2026-12-26", "views": 2100, "likes": 25, "comments": 3, "shares": 2, "bookmarks": 11, "is_paid": False, "url": "https://x.com/mira_builds/status/200006", "title": "Updated the changelog and docs screenshots before the New Year break."},
-        {"platform": "x", "creator": "mira_builds", "followers": 11400, "published_at": "2026-12-28", "views": 960, "likes": 9, "comments": 1, "shares": 0, "bookmarks": 3, "is_paid": False, "url": "https://x.com/mira_builds/status/200007", "title": "Testing dark mode border contrast on a 13-inch screen."},
+        {"platform": "x", "creator": "mira_builds", "followers": 11400, "published_at": "2026-12-03", "views": 1850, "likes": 22, "comments": 4, "shares": 2, "bookmarks": 9, "is_paid": False, "url": "https://x.com/mira_builds/status/200001", "title": "Shipping v0.3 of my macOS menu bar timer today. Fixed two small sleep bugs.", "title_en": "Shipping v0.3 of my macOS menu bar timer today. Fixed two small sleep bugs.", "title_zh": "今天发布了 macOS 菜单栏计时器 v0.3，修了两个休眠唤醒小缺陷。"},
+        {"platform": "x", "creator": "mira_builds", "followers": 11400, "published_at": "2026-12-07", "views": 2400, "likes": 31, "comments": 5, "shares": 3, "bookmarks": 14, "is_paid": False, "url": "https://x.com/mira_builds/status/200002", "title": "Weekend refactor notes: switched SQLite to WAL mode and cut p99 latency in half.", "title_en": "Weekend refactor notes: switched SQLite to WAL mode and cut p99 latency in half.", "title_zh": "周末重构笔记：把 SQLite 切到 WAL 模式，P99 延迟直接砍半。"},
+        {"platform": "x", "creator": "mira_builds", "followers": 11400, "published_at": "2026-12-11", "views": 44800, "likes": 910, "comments": 88, "shares": 240, "bookmarks": 1860, "is_paid": False, "url": "https://x.com/mira_builds/status/200003", "title": "Stop paying $49/mo for creator research tools. I replaced my entire outlier workflow with 180 lines of stdlib Python + a single HTML dashboard (open-source template inside).", "title_en": "Stop paying $49/mo for creator research tools. I replaced my entire outlier workflow with 180 lines of stdlib Python + a single HTML dashboard (open-source template inside).", "title_zh": "别再花 $49/月买创作者调研工具了：我用 180 行纯标准库 Python + 单文件 HTML 看板替换了整套异常爆款工作流（内附开源模板）。"},
+        {"platform": "x", "creator": "mira_builds", "followers": 11400, "published_at": "2026-12-16", "views": 1220, "likes": 12, "comments": 2, "shares": 1, "bookmarks": 4, "is_paid": False, "url": "https://x.com/mira_builds/status/200004", "title": "Quick coffee check-in before diving into billing webhooks this morning.", "title_en": "Quick coffee check-in before diving into billing webhooks this morning.", "title_zh": "早安喝杯咖啡打卡，准备开始调账单回调接口。"},
+        {"platform": "x", "creator": "mira_builds", "followers": 11400, "published_at": "2026-12-22", "views": 31200, "likes": 620, "comments": 54, "shares": 195, "bookmarks": 1340, "is_paid": False, "url": "https://x.com/mira_builds/status/200005", "title": "I analyzed 300 small-account breakout posts vs their own flops. 3 opening hook patterns showed up in 74% of winners — side-by-side breakdown:", "title_en": "I analyzed 300 small-account breakout posts vs their own flops. 3 opening hook patterns showed up in 74% of winners — side-by-side breakdown:", "title_zh": "我把 300 条小号爆款和同号扑街帖做了对照分析：74% 的赢家都命中了这 3 种开头钩子结构（并排拆解）："},
+        {"platform": "x", "creator": "mira_builds", "followers": 11400, "published_at": "2026-12-26", "views": 2100, "likes": 25, "comments": 3, "shares": 2, "bookmarks": 11, "is_paid": False, "url": "https://x.com/mira_builds/status/200006", "title": "Updated the changelog and docs screenshots before the New Year break.", "title_en": "Updated the changelog and docs screenshots before the New Year break.", "title_zh": "跨年放假前顺手更新了更新日志和文档截图。"},
+        {"platform": "x", "creator": "mira_builds", "followers": 11400, "published_at": "2026-12-28", "views": 960, "likes": 9, "comments": 1, "shares": 0, "bookmarks": 3, "is_paid": False, "url": "https://x.com/mira_builds/status/200007", "title": "Testing dark mode border contrast on a 13-inch screen.", "title_en": "Testing dark mode border contrast on a 13-inch screen.", "title_zh": "在 13 寸屏幕上测一下暗黑模式的边框对比度。"},
 
-        {"platform": "douyin", "creator": "小王聊效率", "followers": 8500, "published_at": "2026-12-02", "views": 2400, "likes": 68, "comments": 12, "shares": 9, "bookmarks": 34, "is_paid": False, "url": "https://example.com/douyin/101", "title": "今天整理了一套桌面快捷方式合集，新人可以收藏备用。"},
-        {"platform": "douyin", "creator": "小王聊效率", "followers": 8500, "published_at": "2026-12-05", "views": 3100, "likes": 82, "comments": 9, "shares": 11, "bookmarks": 45, "is_paid": False, "url": "https://example.com/douyin/102", "title": "日常办公桌改造分享，换了个新支架顺手多了。"},
-        {"platform": "douyin", "creator": "小王聊效率", "followers": 8500, "published_at": "2026-12-10", "views": 46500, "likes": 2120, "comments": 214, "shares": 490, "bookmarks": 1820, "is_paid": False, "url": "https://example.com/douyin/103", "title": "为什么你做的汇报页总像“AI塑料感”？别换工具，改掉这 1 个排版间距质感立刻翻倍！"},
-        {"platform": "douyin", "creator": "小王聊效率", "followers": 8500, "published_at": "2026-12-14", "views": 1900, "likes": 45, "comments": 5, "shares": 2, "bookmarks": 18, "is_paid": False, "url": "https://example.com/douyin/104", "title": "周一开工日常记录，先泡杯手冲咖啡再写脚本。"},
-        {"platform": "douyin", "creator": "小王聊效率", "followers": 8500, "published_at": "2026-12-23", "views": 39800, "likes": 1760, "comments": 168, "shares": 340, "bookmarks": 1540, "is_paid": False, "url": "https://example.com/douyin/105", "title": "月薪 5 千和月薪 3 万写提示词到底差在哪？把两份实战指令放一起对比，3 秒看懂。"},
-        {"platform": "douyin", "creator": "小王聊效率", "followers": 8500, "published_at": "2026-12-25", "views": 1450, "likes": 28, "comments": 4, "shares": 1, "bookmarks": 10, "is_paid": False, "url": "https://example.com/douyin/106", "title": "圣诞节整理了一下电脑文件目录。"},
-        {"platform": "douyin", "creator": "小王聊效率", "followers": 8500, "published_at": "2026-12-26", "views": 78000, "likes": 310, "comments": 12, "shares": 6, "bookmarks": 19, "is_paid": True, "url": "https://example.com/douyin/107", "title": "【投流推广】年末课程限时优惠入口"},
+        {"platform": "douyin", "creator": "小王聊效率", "followers": 8500, "published_at": "2026-12-02", "views": 2400, "likes": 68, "comments": 12, "shares": 9, "bookmarks": 34, "is_paid": False, "url": "https://example.com/douyin/101", "title": "今天整理了一套桌面快捷方式合集，新人可以收藏备用。", "title_zh": "今天整理了一套桌面快捷方式合集，新人可以收藏备用。", "title_en": "Put together a desktop keyboard shortcuts cheat sheet for beginners."},
+        {"platform": "douyin", "creator": "小王聊效率", "followers": 8500, "published_at": "2026-12-05", "views": 3100, "likes": 82, "comments": 9, "shares": 11, "bookmarks": 45, "is_paid": False, "url": "https://example.com/douyin/102", "title": "日常办公桌改造分享，换了个新支架顺手多了。", "title_zh": "日常办公桌改造分享，换了个新支架顺手多了。", "title_en": "Casual desk setup refresh — the new monitor arm feels much smoother."},
+        {"platform": "douyin", "creator": "小王聊效率", "followers": 8500, "published_at": "2026-12-10", "views": 46500, "likes": 2120, "comments": 214, "shares": 490, "bookmarks": 1820, "is_paid": False, "url": "https://example.com/douyin/103", "title": "为什么你做的汇报页总像“AI塑料感”？别换工具，改掉这 1 个排版间距质感立刻翻倍！", "title_zh": "为什么你做的汇报页总像“AI塑料感”？别换工具，改掉这 1 个排版间距质感立刻翻倍！", "title_en": "Why do your slides scream 'cheap AI slop'? Don't switch tools — fix this 1 spacing rule to double visual craft."},
+        {"platform": "douyin", "creator": "小王聊效率", "followers": 8500, "published_at": "2026-12-14", "views": 1900, "likes": 45, "comments": 5, "shares": 2, "bookmarks": 18, "is_paid": False, "url": "https://example.com/douyin/104", "title": "周一开工日常记录，先泡杯手冲咖啡再写脚本。", "title_zh": "周一开工日常记录，先泡杯手冲咖啡再写脚本。", "title_en": "Monday desk vlog: pour-over coffee first, scripting second."},
+        {"platform": "douyin", "creator": "小王聊效率", "followers": 8500, "published_at": "2026-12-23", "views": 39800, "likes": 1760, "comments": 168, "shares": 340, "bookmarks": 1540, "is_paid": False, "url": "https://example.com/douyin/105", "title": "月薪 5 千和月薪 3 万写提示词到底差在哪？把两份实战指令放一起对比，3 秒看懂。", "title_zh": "月薪 5 千和月薪 3 万写提示词到底差在哪？把两份实战指令放一起对比，3 秒看懂。", "title_en": "Junior vs. Senior prompt engineering: put both real prompts side by side and spot the difference in 3 seconds."},
+        {"platform": "douyin", "creator": "小王聊效率", "followers": 8500, "published_at": "2026-12-25", "views": 1450, "likes": 28, "comments": 4, "shares": 1, "bookmarks": 10, "is_paid": False, "url": "https://example.com/douyin/106", "title": "圣诞节整理了一下电脑文件目录。", "title_zh": "圣诞节整理了一下电脑文件目录。", "title_en": "Cleaned up my desktop folders over the holiday break."},
+        {"platform": "douyin", "creator": "小王聊效率", "followers": 8500, "published_at": "2026-12-26", "views": 78000, "likes": 310, "comments": 12, "shares": 6, "bookmarks": 19, "is_paid": True, "url": "https://example.com/douyin/107", "title": "【投流推广】年末课程限时优惠入口", "title_zh": "【投流推广】年末课程限时优惠入口", "title_en": "[Promoted] Limited-time year-end course discount."},
 
-        {"platform": "tiktok", "creator": "kyle_growth", "followers": 14200, "published_at": "2026-12-04", "views": 3200, "likes": 95, "comments": 11, "shares": 8, "bookmarks": 29, "is_paid": False, "url": "https://example.com/tt/201", "title": "3 onboarding tweaks we shipped this week for our mobile app."},
-        {"platform": "tiktok", "creator": "kyle_growth", "followers": 14200, "published_at": "2026-12-09", "views": 2700, "likes": 78, "comments": 9, "shares": 5, "bookmarks": 21, "is_paid": False, "url": "https://example.com/tt/202", "title": "How we run weekly creative sprints with two editors."},
-        {"platform": "tiktok", "creator": "kyle_growth", "followers": 14200, "published_at": "2026-12-15", "views": 54000, "likes": 480, "comments": 390, "shares": 45, "bookmarks": 110, "is_paid": False, "url": "https://example.com/tt/203", "title": "Unpopular opinion: 90% of AI wrappers will die before Q2 2027 — argue with me in the comments."},
-        {"platform": "tiktok", "creator": "kyle_growth", "followers": 14200, "published_at": "2026-12-19", "views": 3500, "likes": 110, "comments": 14, "shares": 12, "bookmarks": 38, "is_paid": False, "url": "https://example.com/tt/204", "title": "Walking through our retention cohort spreadsheet."},
-        {"platform": "tiktok", "creator": "kyle_growth", "followers": 14200, "published_at": "2026-12-24", "views": 41000, "likes": 92, "comments": 11, "shares": 4, "bookmarks": 12, "is_paid": False, "url": "https://example.com/tt/205", "title": "Wait till the end to see what happened to our revenue chart!"},
-        {"platform": "tiktok", "creator": "kyle_growth", "followers": 14200, "published_at": "2026-12-27", "views": 2100, "likes": 51, "comments": 6, "shares": 3, "bookmarks": 14, "is_paid": False, "url": "https://example.com/tt/206", "title": "Q4 recap notes from the desk."},
+        {"platform": "tiktok", "creator": "kyle_growth", "followers": 14200, "published_at": "2026-12-04", "views": 3200, "likes": 95, "comments": 11, "shares": 8, "bookmarks": 29, "is_paid": False, "url": "https://example.com/tt/201", "title": "3 onboarding tweaks we shipped this week for our mobile app.", "title_en": "3 onboarding tweaks we shipped this week for our mobile app.", "title_zh": "这周我们给移动应用上线了 3 个新手引导小改动。"},
+        {"platform": "tiktok", "creator": "kyle_growth", "followers": 14200, "published_at": "2026-12-09", "views": 2700, "likes": 78, "comments": 9, "shares": 5, "bookmarks": 21, "is_paid": False, "url": "https://example.com/tt/202", "title": "How we run weekly creative sprints with two editors.", "title_en": "How we run weekly creative sprints with two editors.", "title_zh": "我们和两位剪辑师是怎么跑每周创意冲刺的。"},
+        {"platform": "tiktok", "creator": "kyle_growth", "followers": 14200, "published_at": "2026-12-15", "views": 54000, "likes": 480, "comments": 390, "shares": 45, "bookmarks": 110, "is_paid": False, "url": "https://example.com/tt/203", "title": "Unpopular opinion: 90% of AI wrappers will die before Q2 2027 — argue with me in the comments.", "title_en": "Unpopular opinion: 90% of AI wrappers will die before Q2 2027 — argue with me in the comments.", "title_zh": "暴论预警：90% 的 AI 套壳产品会在 2027 年二季度前死掉——欢迎在评论区反驳我。"},
+        {"platform": "tiktok", "creator": "kyle_growth", "followers": 14200, "published_at": "2026-12-19", "views": 3500, "likes": 110, "comments": 14, "shares": 12, "bookmarks": 38, "is_paid": False, "url": "https://example.com/tt/204", "title": "Walking through our retention cohort spreadsheet.", "title_en": "Walking through our retention cohort spreadsheet.", "title_zh": "带你过一遍我们的留存同期群分析表格。"},
+        {"platform": "tiktok", "creator": "kyle_growth", "followers": 14200, "published_at": "2026-12-24", "views": 41000, "likes": 92, "comments": 11, "shares": 4, "bookmarks": 12, "is_paid": False, "url": "https://example.com/tt/205", "title": "Wait till the end to see what happened to our revenue chart!", "title_en": "Wait till the end to see what happened to our revenue chart!", "title_zh": "一定要看到最后，看看我们的收入曲线发生了什么！"},
+        {"platform": "tiktok", "creator": "kyle_growth", "followers": 14200, "published_at": "2026-12-27", "views": 2100, "likes": 51, "comments": 6, "shares": 3, "bookmarks": 14, "is_paid": False, "url": "https://example.com/tt/206", "title": "Q4 recap notes from the desk.", "title_en": "Q4 recap notes from the desk.", "title_zh": "坐在工位上写下的四季度复盘随记。"},
 
-        {"platform": "xiaohongshu", "creator": "林一做设计", "followers": 6200, "published_at": "2026-12-06", "views": 1600, "likes": 52, "comments": 6, "shares": 4, "bookmarks": 41, "is_paid": False, "url": "https://example.com/xhs/301", "title": "今日配色打卡：雾霾蓝与暖灰卡片搭配。"},
-        {"platform": "xiaohongshu", "creator": "林一做设计", "followers": 6200, "published_at": "2026-12-11", "views": 1400, "likes": 44, "comments": 5, "shares": 3, "bookmarks": 33, "is_paid": False, "url": "https://example.com/xhs/302", "title": "整理了 5 款免费可商用无衬线字体。"},
-        {"platform": "xiaohongshu", "creator": "林一做设计", "followers": 6200, "published_at": "2026-12-17", "views": 1850, "likes": 63, "comments": 8, "shares": 5, "bookmarks": 49, "is_paid": False, "url": "https://example.com/xhs/303", "title": "移动端弹窗留白规范小笔记。"},
-        {"platform": "xiaohongshu", "creator": "林一做设计", "followers": 6200, "published_at": "2026-12-22", "views": 1200, "likes": 35, "comments": 4, "shares": 2, "bookmarks": 24, "is_paid": False, "url": "https://example.com/xhs/304", "title": "周末临摹一张仪表盘卡片结构。"},
-        {"platform": "xiaohongshu", "creator": "林一做设计", "followers": 6200, "published_at": "2026-12-29", "views": 26800, "likes": 1420, "comments": 132, "shares": 290, "bookmarks": 1950, "is_paid": False, "url": "https://example.com/xhs/305", "title": "实测！把 10 份爆火数据看板拆解成 4 套抄作业公式，再也不怕页面廉价感（附色值表）"},
+        {"platform": "xiaohongshu", "creator": "林一做设计", "followers": 6200, "published_at": "2026-12-06", "views": 1600, "likes": 52, "comments": 6, "shares": 4, "bookmarks": 41, "is_paid": False, "url": "https://example.com/xhs/301", "title": "今日配色打卡：雾霾蓝与暖灰卡片搭配。", "title_zh": "今日配色打卡：雾霾蓝与暖灰卡片搭配。", "title_en": "Daily palette log: muted slate blue paired with warm gray cards."},
+        {"platform": "xiaohongshu", "creator": "林一做设计", "followers": 6200, "published_at": "2026-12-11", "views": 1400, "likes": 44, "comments": 5, "shares": 3, "bookmarks": 33, "is_paid": False, "url": "https://example.com/xhs/302", "title": "整理了 5 款免费可商用无衬线字体。", "title_zh": "整理了 5 款免费可商用无衬线字体。", "title_en": "5 free commercially licensed sans-serif fonts worth bookmarking."},
+        {"platform": "xiaohongshu", "creator": "林一做设计", "followers": 6200, "published_at": "2026-12-17", "views": 1850, "likes": 63, "comments": 8, "shares": 5, "bookmarks": 49, "is_paid": False, "url": "https://example.com/xhs/303", "title": "移动端弹窗留白规范小笔记。", "title_zh": "移动端弹窗留白规范小笔记。", "title_en": "Quick spacing notes for mobile modal padding."},
+        {"platform": "xiaohongshu", "creator": "林一做设计", "followers": 6200, "published_at": "2026-12-22", "views": 1200, "likes": 35, "comments": 4, "shares": 2, "bookmarks": 24, "is_paid": False, "url": "https://example.com/xhs/304", "title": "周末临摹一张仪表盘卡片结构。", "title_zh": "周末临摹一张仪表盘卡片结构。", "title_en": "Weekend UI study: recreating a clean dashboard card grid."},
+        {"platform": "xiaohongshu", "creator": "林一做设计", "followers": 6200, "published_at": "2026-12-29", "views": 26800, "likes": 1420, "comments": 132, "shares": 290, "bookmarks": 1950, "is_paid": False, "url": "https://example.com/xhs/305", "title": "实测！把 10 份爆火数据看板拆解成 4 套抄作业公式，再也不怕页面廉价感（附色值表）", "title_zh": "实测！把 10 份爆火数据看板拆解成 4 套抄作业公式，再也不怕页面廉价感（附色值表）", "title_en": "Tested: distilled 10 viral analytics dashboards into 4 copy-ready layout formulas (with exact hex tokens)."},
 
-        {"platform": "x", "creator": "mega_vc_daily", "followers": 185000, "published_at": "2026-12-12", "views": 420000, "likes": 5100, "comments": 310, "shares": 820, "bookmarks": 2100, "is_paid": False, "url": "https://x.com/mega_vc_daily/status/9001", "title": "Big accounts get views on anything — excluded by small-account filter."},
-        {"platform": "x", "creator": "mega_vc_daily", "followers": 185000, "published_at": "2026-12-15", "views": 390000, "likes": 4800, "comments": 290, "shares": 710, "bookmarks": 1900, "is_paid": False, "url": "https://x.com/mega_vc_daily/status/9002", "title": "Another normal big-account week."},
+        {"platform": "x", "creator": "mega_vc_daily", "followers": 185000, "published_at": "2026-12-12", "views": 420000, "likes": 5100, "comments": 310, "shares": 820, "bookmarks": 2100, "is_paid": False, "url": "https://x.com/mega_vc_daily/status/9001", "title": "Big accounts get views on anything — excluded by small-account filter.", "title_en": "Big accounts get views on anything — excluded by small-account filter.", "title_zh": "大号发啥都有基础播放——已被小号粉丝上限过滤。"},
+        {"platform": "x", "creator": "mega_vc_daily", "followers": 185000, "published_at": "2026-12-15", "views": 390000, "likes": 4800, "comments": 290, "shares": 710, "bookmarks": 1900, "is_paid": False, "url": "https://x.com/mega_vc_daily/status/9002", "title": "Another normal big-account week.", "title_en": "Another normal big-account week.", "title_zh": "大号平平无奇的一周常规数据。"},
 
-        {"platform": "youtube", "creator": "new_channel_02", "followers": 920, "published_at": "2026-12-18", "views": 450, "likes": 18, "comments": 3, "shares": 1, "bookmarks": 4, "is_paid": False, "url": "https://example.com/yt/401", "title": "First upload test"},
-        {"platform": "youtube", "creator": "new_channel_02", "followers": 920, "published_at": "2026-12-25", "views": 18500, "likes": 620, "comments": 45, "shares": 28, "bookmarks": 90, "is_paid": False, "url": "https://example.com/yt/402", "title": "Second upload spike — insufficient samples to compute median"},
+        {"platform": "youtube", "creator": "new_channel_02", "followers": 920, "published_at": "2026-12-18", "views": 450, "likes": 18, "comments": 3, "shares": 1, "bookmarks": 4, "is_paid": False, "url": "https://example.com/yt/401", "title": "First upload test", "title_en": "First upload test", "title_zh": "首次上传测试视频"},
+        {"platform": "youtube", "creator": "new_channel_02", "followers": 920, "published_at": "2026-12-25", "views": 18500, "likes": 620, "comments": 45, "shares": 28, "bookmarks": 90, "is_paid": False, "url": "https://example.com/yt/402", "title": "Second upload spike — insufficient samples to compute median", "title_en": "Second upload spike — insufficient samples to compute median", "title_zh": "第二条视频小爆发——但总样本不足，不估中位数"},
     ]
     posts = [p for p in (normalize_post_dict(r) for r in rows) if p]
     return posts, ref_ts
@@ -1346,6 +1397,220 @@ def render_brief(report: dict[str, Any], *, lang: str = "en", html_path: str = "
     return "\n".join(lines)
 
 
+def create_workbench_server(
+    *,
+    host: str = "127.0.0.1",
+    port: int = 8787,
+    default_lang: str = "en",
+    github_token: str = "",
+) -> http.server.ThreadingHTTPServer:
+    """Create a zero-dependency local HTTP workbench server (localhost only by default)."""
+    from render_dashboard import render_html_dashboard
+
+    presets = load_presets()
+    demo_posts, demo_ref_ts = build_demo_posts()
+    initial_report = analyze_outliers(
+        demo_posts,
+        multiplier=10.0,
+        min_samples=5,
+        max_followers=20000.0,
+        reference_ts=demo_ref_ts,
+    )
+    initial_report["niche_context"] = {
+        "label": "Live Local Workbench / 本地实时搜索工作台",
+        "source": "demo-fixture",
+        "note": "Type any niche keyword or @handles above and click Search",
+    }
+    initial_html = render_html_dashboard(initial_report, default_lang=default_lang, live_api=True).encode("utf-8")
+
+    class WorkbenchHandler(http.server.BaseHTTPRequestHandler):
+        def log_message(self, fmt: str, *args: Any) -> None:
+            # Keep stderr concise and readable
+            sys.stderr.write(f"[hitfyp-serve] {self.address_string()} - {fmt % args}\n")
+
+        def _send_json(self, code: int, payload: dict[str, Any]) -> None:
+            body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+            self.send_response(code)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(body)
+
+        def do_GET(self) -> None:
+            parsed = urllib.parse.urlparse(self.path)
+            path = parsed.path
+
+            if path in {"/", "/index.html"}:
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Content-Length", str(len(initial_html)))
+                self.send_header("Cache-Control", "no-store")
+                self.end_headers()
+                self.wfile.write(initial_html)
+                return
+
+            if path == "/api/health":
+                self._send_json(200, {
+                    "ok": True,
+                    "mode": "live",
+                    "version": VERSION,
+                    "presets": list(presets.keys()),
+                })
+                return
+
+            if path == "/api/presets":
+                self._send_json(200, {"ok": True, "presets": presets})
+                return
+
+            if path == "/api/search":
+                qs = urllib.parse.parse_qs(parsed.query)
+                raw_q = (qs.get("q") or [""])[0].strip()
+                req_mode = (qs.get("mode") or ["auto"])[0].strip().lower()
+                if not raw_q:
+                    self._send_json(400, {"ok": False, "error": "Missing query parameter 'q'"})
+                    return
+
+                try:
+                    max_creators = max(1, min(15, int((qs.get("max_creators") or ["8"])[0])))
+                    count = max(5, min(30, int((qs.get("count") or ["15"])[0])))
+                    multiplier = max(1.5, min(50.0, float((qs.get("multiplier") or ["5"])[0])))
+                    max_followers = max(0.0, min(100_000_000.0, float((qs.get("max_followers") or ["50000"])[0])))
+                    min_samples = max(2, min(30, int((qs.get("min_samples") or ["5"])[0])))
+                except ValueError:
+                    self._send_json(400, {"ok": False, "error": "Invalid numeric parameter"})
+                    return
+
+                # Auto-detect intent: explicit @handles vs preset niche ID vs open keyword discovery
+                mode = req_mode
+                if mode == "auto":
+                    tokens = [t.strip() for t in re.split(r"[,，\s]+", raw_q) if t.strip()]
+                    if tokens and all(t.startswith("@") for t in tokens):
+                        mode = "x"
+                    elif raw_q.lower() in presets:
+                        mode = "niche"
+                    else:
+                        mode = "discover"
+
+                discovered: list[dict[str, Any]] = []
+                niche_ctx: dict[str, Any] = {}
+                handles: list[str] = []
+
+                if mode == "x":
+                    handles = [
+                        t.strip().lstrip("@")
+                        for t in re.split(r"[,，\s]+", raw_q)
+                        if t.strip().lstrip("@")
+                    ][:max_creators]
+                    niche_ctx = {
+                        "label": ", ".join(f"@{h}" for h in handles),
+                        "source": "x-live-search",
+                        "note": f"direct X lookup ({len(handles)} handle(s))",
+                    }
+                elif mode == "niche" and raw_q.lower() in presets:
+                    nid = raw_q.lower()
+                    meta = presets[nid]
+                    handles = list(meta.get("seed_handles") or [])
+                    note = f"preset seeds ({len(handles)})"
+                    if len(handles) < max_creators:
+                        found, gnote = discover_handles_from_github(
+                            meta.get("github_query", nid),
+                            max_creators=max_creators,
+                            min_stars=int(meta.get("min_stars", 30)),
+                            max_stars=int(meta.get("max_stars", 20000)),
+                            github_token=github_token,
+                        )
+                        discovered = found
+                        seen_h = {h.lower() for h in handles}
+                        for b in found:
+                            if b["handle"].lower() not in seen_h:
+                                handles.append(b["handle"])
+                                seen_h.add(b["handle"].lower())
+                        note = gnote
+                    handles = handles[:max_creators]
+                    niche_ctx = {
+                        "id": nid,
+                        "label": f"{meta.get('name_en')} / {meta.get('name_zh')}",
+                        "source": f"niche:{nid}",
+                        "note": note,
+                    }
+                else:
+                    found, note = discover_handles_from_github(
+                        raw_q,
+                        max_creators=max_creators,
+                        min_stars=20,
+                        max_stars=25000,
+                        github_token=github_token,
+                    )
+                    discovered = found
+                    handles = [b["handle"] for b in found]
+                    niche_ctx = {
+                        "label": raw_q,
+                        "source": "github-builder-graph",
+                        "note": note,
+                    }
+
+                if not handles:
+                    self._send_json(200, {
+                        "ok": True,
+                        "niche_context": niche_ctx,
+                        "discovered_builders": discovered,
+                        "channels": [],
+                        "report": analyze_outliers([], multiplier=multiplier, min_samples=min_samples, max_followers=max_followers),
+                    })
+                    return
+
+                posts, channels = fetch_x_fxembed(handles, count=count, delay=0.5)
+                report = analyze_outliers(
+                    posts,
+                    multiplier=multiplier,
+                    min_samples=min_samples,
+                    max_followers=max_followers,
+                )
+                report["niche_context"] = niche_ctx
+                report["discovered_builders"] = discovered
+                report["channels"] = channels
+                self._send_json(200, {
+                    "ok": True,
+                    "niche_context": niche_ctx,
+                    "discovered_builders": discovered,
+                    "channels": channels,
+                    "report": report,
+                })
+                return
+
+            self._send_json(404, {"ok": False, "error": "Not found"})
+
+        def do_POST(self) -> None:
+            parsed = urllib.parse.urlparse(self.path)
+            if parsed.path != "/api/translate":
+                self._send_json(404, {"ok": False, "error": "Not found"})
+                return
+            try:
+                length = int(self.headers.get("Content-Length") or "0")
+            except ValueError:
+                self._send_json(400, {"ok": False, "error": "Invalid Content-Length"})
+                return
+            if length <= 0 or length > 65536:
+                self._send_json(400, {"ok": False, "error": "Body must be 1..65536 bytes"})
+                return
+            try:
+                body = json.loads(self.rfile.read(length).decode("utf-8", "replace"))
+            except json.JSONDecodeError:
+                self._send_json(400, {"ok": False, "error": "Invalid JSON body"})
+                return
+            target = str(body.get("target") or "zh").strip().lower()
+            texts = body.get("texts")
+            if target not in {"en", "zh"} or not isinstance(texts, list):
+                self._send_json(400, {"ok": False, "error": "Provide target ('en'|'zh') and texts (list)"})
+                return
+            clean_texts = [str(x or "")[:320] for x in texts[:30]]
+            translated = translate_texts(clean_texts, target)
+            self._send_json(200, {"ok": True, "target": target, "translations": translated})
+
+    return http.server.ThreadingHTTPServer((host, port), WorkbenchHandler)
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="hitfyp",
@@ -1413,12 +1678,35 @@ def build_parser() -> argparse.ArgumentParser:
     sp_d = sub.add_parser("demo", help="Run on curated bilingual demo data (offline, instant)")
     add_common_flags(sp_d)
 
+    sp_srv = sub.add_parser("serve", help="Start local live-search web workbench (default http://127.0.0.1:8787)")
+    sp_srv.add_argument("--host", default="127.0.0.1", help="Bind address (default: 127.0.0.1)")
+    sp_srv.add_argument("--port", type=int, default=8787, help="Port to listen on (default: 8787)")
+    sp_srv.add_argument("--lang", choices=["en", "zh"], default="en", help="Initial UI language (default: en)")
+    sp_srv.add_argument("--github-token", type=str, default="", help="Optional GitHub token (or GITHUB_TOKEN env)")
+
     return parser
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
+
+    if args.mode == "serve":
+        srv = create_workbench_server(
+            host=args.host,
+            port=args.port,
+            default_lang=args.lang,
+            github_token=args.github_token,
+        )
+        url = f"http://{args.host}:{srv.server_address[1]}"
+        print(f"hitfyp v{VERSION} live workbench listening on {url} (Ctrl+C to stop)", flush=True)
+        try:
+            srv.serve_forever()
+        except KeyboardInterrupt:
+            pass
+        finally:
+            srv.server_close()
+        return 0
 
     channels: list[dict[str, Any]] = []
     trends: dict[str, Any] = {}

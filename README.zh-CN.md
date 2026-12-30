@@ -62,7 +62,11 @@
 git clone https://github.com/7liuyuliang7-sys/hitfyp.git
 cd hitfyp
 
-# 1. 离线一键生成中英双语交互式演示看板
+# 1. 启动本地实时搜索网页工作台（最推荐！）
+python3 scripts/hitfyp.py serve --lang zh
+# 打开 http://127.0.0.1:8787 → 输入任意赛道关键词或 @账号 → 点击「全网搜索出榜」实时刷新榜单
+
+# 2. 或离线一键生成单文件双语交互式演示看板
 python3 scripts/hitfyp.py demo --lang zh --html war-room.html
 
 # 2. 按关键词自动发现赛道创作者并生成 TOP 异常爆款榜单（零登录、零反爬）

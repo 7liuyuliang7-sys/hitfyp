@@ -224,6 +224,24 @@
   .mini-post.flop-item { border-left: 3px solid var(--border-strong); opacity: 0.9; }
   .mini-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; font-family: var(--font-mono); font-size: 11px; color: var(--text-muted); }
   .mini-text { color: var(--text); word-break: break-word; }
+  .post-link-row {
+    display: flex; align-items: center; gap: 6px; margin-top: 5px; flex-wrap: wrap;
+    font-family: var(--font-mono); font-size: 11.5px;
+  }
+  .post-url {
+    color: var(--primary); word-break: break-all; text-decoration: underline;
+    text-decoration-color: var(--border-strong); text-underline-offset: 2px;
+  }
+  .post-url:hover { text-decoration-color: var(--primary); }
+  .trans-tag {
+    display: inline-block; font-size: 10px; font-weight: 700; padding: 1px 5px; border-radius: 4px;
+    background: var(--primary-soft); color: var(--primary); margin-right: 5px; vertical-align: 1px;
+  }
+  .copy-link-btn {
+    padding: 1px 6px; border-radius: 5px; border: 1px solid var(--border-strong);
+    background: var(--surface); color: var(--text-muted); font-size: 10.5px; cursor: pointer;
+  }
+  .copy-link-btn:hover { border-color: var(--primary); color: var(--primary); }
 
   /* Data Table */
   .table-wrap { overflow-x: auto; }
@@ -251,6 +269,44 @@
     border-radius: 999px; background: var(--accent-soft); color: var(--accent);
     font-size: 12px; font-weight: 700; max-width: 100%;
   }
+
+  /* Live Search Hero Bar */
+  .live-search-card {
+    background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius);
+    padding: 14px 16px; box-shadow: var(--shadow-sm); margin-bottom: 14px;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .live-search-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .live-mode-badge {
+    display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px;
+    font-size: 11px; font-weight: 700; white-space: nowrap;
+  }
+  .live-mode-badge.online { background: var(--gold-soft); color: var(--gold); }
+  .live-mode-badge.static { background: var(--primary-soft); color: var(--primary); }
+  .live-dot { width: 7px; height: 7px; border-radius: 999px; background: currentColor; display: inline-block; }
+  .live-input {
+    flex: 1; min-width: 240px; padding: 9px 12px; border-radius: 8px;
+    border: 1.5px solid var(--border-strong); background: var(--bg); color: var(--text); font-size: 14px;
+  }
+  .live-input:focus { border-color: var(--primary); }
+  .live-status {
+    font-size: 12px; color: var(--text-muted); padding: 8px 12px; border-radius: 8px;
+    background: var(--surface-2); display: none; line-height: 1.6;
+  }
+  .live-status.show { display: block; }
+  .live-status.err { background: var(--danger-soft); color: var(--danger); }
+  .discovered-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .discovered-chip {
+    display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 6px;
+    background: var(--surface); border: 1px solid var(--border-strong); font-family: var(--font-mono); font-size: 12px;
+  }
+  .cmd-preview {
+    margin-top: 8px; padding: 8px 10px; border-radius: 7px; background: var(--bg);
+    border: 1px solid var(--border-strong); font-family: var(--font-mono); font-size: 12px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; overflow-x: auto;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .spinner { width: 14px; height: 14px; border: 2px solid currentColor; border-top-color: transparent; border-radius: 999px; animation: spin 0.7s linear infinite; display: inline-block; }
 
   /* Badges */
   .badge {
@@ -347,6 +403,29 @@
   </header>
 
   <main class="container">
+    <!-- Live Niche / Handle Search Bar -->
+    <section class="live-search-card">
+      <div class="live-search-row">
+        <span class="live-mode-badge" id="liveModeBadge"><span class="live-dot"></span><span id="liveModeText"></span></span>
+        <form id="liveSearchForm" style="display:flex;flex:1;min-width:260px;gap:8px;flex-wrap:wrap;align-items:center;">
+          <input id="liveQueryInput" class="live-input" type="text" autocomplete="off" />
+          <button type="submit" class="btn btn-primary" id="btnLiveSearch">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <span id="btnLiveSearchLabel" data-i18n="btnLiveSearch"></span>
+          </button>
+        </form>
+      </div>
+      <div class="chip-row" id="quickQueryChips">
+        <span class="control-label" data-i18n="quickTryLbl"></span>
+        <button type="button" class="chip" data-quick="ai-agents">ai-agents</button>
+        <button type="button" class="chip" data-quick="claude-code">claude-code</button>
+        <button type="button" class="chip" data-quick="mcp-server">mcp-server</button>
+        <button type="button" class="chip" data-quick="design-system">design-system</button>
+        <button type="button" class="chip" data-quick="@ethanplusai, @densancar">@ethanplusai, @densancar</button>
+      </div>
+      <div class="live-status" id="liveStatus"></div>
+    </section>
+
     <!-- Interactive White-Box Filter & Dropzone Bar -->
     <section class="controls-card" id="dropZone">
       <div class="controls-row">
@@ -534,7 +613,7 @@
   <div class="toast" id="toast"></div>
 
 <script>
-const BOOTSTRAP = {"defaultLang":"en","version":"1.1.0","generatedAt":"2026-12-30T00:00:00Z","referenceTs":1798588800,"parameters":{"multiplier":10.0,"min_samples":5,"max_followers":20000,"metric":"auto","recent_days":null,"sort_by":"score","top_n":null},"nicheContext":{"label":"Multi-Platform Demo Leaderboard / 多平台综合演示榜","source":"demo-fixture","note":"curated bilingual dataset across X, Douyin, TikTok, Xiaohongshu \u0026 YouTube"},"discoveredBuilders":[],"channels":[],"trends":{},"rawPosts":[{"creator":"mira_builds","followers":11400.0,"title":"Shipping v0.3 of my macOS menu bar timer today. Fixed two small sleep bugs.","url":"https://x.com/mira_builds/status/200001","published_ts":1796256000.0,"published_date":"2026-12-03","views":1850.0,"likes":22.0,"comments":4.0,"shares":2.0,"bookmarks":9.0,"is_paid":false,"platform":"x"},{"creator":"mira_builds","followers":11400.0,"title":"Weekend refactor notes: switched SQLite to WAL mode and cut p99 latency in half.","url":"https://x.com/mira_builds/status/200002","published_ts":1796601600.0,"published_date":"2026-12-07","views":2400.0,"likes":31.0,"comments":5.0,"shares":3.0,"bookmarks":14.0,"is_paid":false,"platform":"x"},{"creator":"mira_builds","followers":11400.0,"title":"Stop paying $49/mo for creator research tools. I replaced my entire outlier workflow with 180 lines of stdlib Python + a single HTML dashboard (open-source template inside).","url":"https://x.com/mira_builds/status/200003","published_ts":1796947200.0,"published_date":"2026-12-11","views":44800.0,"likes":910.0,"comments":88.0,"shares":240.0,"bookmarks":1860.0,"is_paid":false,"platform":"x"},{"creator":"mira_builds","followers":11400.0,"title":"Quick coffee check-in before diving into billing webhooks this morning.","url":"https://x.com/mira_builds/status/200004","published_ts":1797379200.0,"published_date":"2026-12-16","views":1220.0,"likes":12.0,"comments":2.0,"shares":1.0,"bookmarks":4.0,"is_paid":false,"platform":"x"},{"creator":"mira_builds","followers":11400.0,"title":"I analyzed 300 small-account breakout posts vs their own flops. 3 opening hook patterns showed up in 74% of winners — side-by-side breakdown:","url":"https://x.com/mira_builds/status/200005","published_ts":1797897600.0,"published_date":"2026-12-22","views":31200.0,"likes":620.0,"comments":54.0,"shares":195.0,"bookmarks":1340.0,"is_paid":false,"platform":"x"},{"creator":"mira_builds","followers":11400.0,"title":"Updated the changelog and docs screenshots before the New Year break.","url":"https://x.com/mira_builds/status/200006","published_ts":1798243200.0,"published_date":"2026-12-26","views":2100.0,"likes":25.0,"comments":3.0,"shares":2.0,"bookmarks":11.0,"is_paid":false,"platform":"x"},{"creator":"mira_builds","followers":11400.0,"title":"Testing dark mode border contrast on a 13-inch screen.","url":"https://x.com/mira_builds/status/200007","published_ts":1798416000.0,"published_date":"2026-12-28","views":960.0,"likes":9.0,"comments":1.0,"shares":0.0,"bookmarks":3.0,"is_paid":false,"platform":"x"},{"creator":"小王聊效率","followers":8500.0,"title":"今天整理了一套桌面快捷方式合集，新人可以收藏备用。","url":"https://example.com/douyin/101","published_ts":1796169600.0,"published_date":"2026-12-02","views":2400.0,"likes":68.0,"comments":12.0,"shares":9.0,"bookmarks":34.0,"is_paid":false,"platform":"douyin"},{"creator":"小王聊效率","followers":8500.0,"title":"日常办公桌改造分享，换了个新支架顺手多了。","url":"https://example.com/douyin/102","published_ts":1796428800.0,"published_date":"2026-12-05","views":3100.0,"likes":82.0,"comments":9.0,"shares":11.0,"bookmarks":45.0,"is_paid":false,"platform":"douyin"},{"creator":"小王聊效率","followers":8500.0,"title":"为什么你做的汇报页总像“AI塑料感”？别换工具，改掉这 1 个排版间距质感立刻翻倍！","url":"https://example.com/douyin/103","published_ts":1796860800.0,"published_date":"2026-12-10","views":46500.0,"likes":2120.0,"comments":214.0,"shares":490.0,"bookmarks":1820.0,"is_paid":false,"platform":"douyin"},{"creator":"小王聊效率","followers":8500.0,"title":"周一开工日常记录，先泡杯手冲咖啡再写脚本。","url":"https://example.com/douyin/104","published_ts":1797206400.0,"published_date":"2026-12-14","views":1900.0,"likes":45.0,"comments":5.0,"shares":2.0,"bookmarks":18.0,"is_paid":false,"platform":"douyin"},{"creator":"小王聊效率","followers":8500.0,"title":"月薪 5 千和月薪 3 万写提示词到底差在哪？把两份实战指令放一起对比，3 秒看懂。","url":"https://example.com/douyin/105","published_ts":1797984000.0,"published_date":"2026-12-23","views":39800.0,"likes":1760.0,"comments":168.0,"shares":340.0,"bookmarks":1540.0,"is_paid":false,"platform":"douyin"},{"creator":"小王聊效率","followers":8500.0,"title":"圣诞节整理了一下电脑文件目录。","url":"https://example.com/douyin/106","published_ts":1798156800.0,"published_date":"2026-12-25","views":1450.0,"likes":28.0,"comments":4.0,"shares":1.0,"bookmarks":10.0,"is_paid":false,"platform":"douyin"},{"creator":"小王聊效率","followers":8500.0,"title":"【投流推广】年末课程限时优惠入口","url":"https://example.com/douyin/107","published_ts":1798243200.0,"published_date":"2026-12-26","views":78000.0,"likes":310.0,"comments":12.0,"shares":6.0,"bookmarks":19.0,"is_paid":true,"platform":"douyin"},{"creator":"kyle_growth","followers":14200.0,"title":"3 onboarding tweaks we shipped this week for our mobile app.","url":"https://example.com/tt/201","published_ts":1796342400.0,"published_date":"2026-12-04","views":3200.0,"likes":95.0,"comments":11.0,"shares":8.0,"bookmarks":29.0,"is_paid":false,"platform":"tiktok"},{"creator":"kyle_growth","followers":14200.0,"title":"How we run weekly creative sprints with two editors.","url":"https://example.com/tt/202","published_ts":1796774400.0,"published_date":"2026-12-09","views":2700.0,"likes":78.0,"comments":9.0,"shares":5.0,"bookmarks":21.0,"is_paid":false,"platform":"tiktok"},{"creator":"kyle_growth","followers":14200.0,"title":"Unpopular opinion: 90% of AI wrappers will die before Q2 2027 — argue with me in the comments.","url":"https://example.com/tt/203","published_ts":1797292800.0,"published_date":"2026-12-15","views":54000.0,"likes":480.0,"comments":390.0,"shares":45.0,"bookmarks":110.0,"is_paid":false,"platform":"tiktok"},{"creator":"kyle_growth","followers":14200.0,"title":"Walking through our retention cohort spreadsheet.","url":"https://example.com/tt/204","published_ts":1797638400.0,"published_date":"2026-12-19","views":3500.0,"likes":110.0,"comments":14.0,"shares":12.0,"bookmarks":38.0,"is_paid":false,"platform":"tiktok"},{"creator":"kyle_growth","followers":14200.0,"title":"Wait till the end to see what happened to our revenue chart!","url":"https://example.com/tt/205","published_ts":1798070400.0,"published_date":"2026-12-24","views":41000.0,"likes":92.0,"comments":11.0,"shares":4.0,"bookmarks":12.0,"is_paid":false,"platform":"tiktok"},{"creator":"kyle_growth","followers":14200.0,"title":"Q4 recap notes from the desk.","url":"https://example.com/tt/206","published_ts":1798329600.0,"published_date":"2026-12-27","views":2100.0,"likes":51.0,"comments":6.0,"shares":3.0,"bookmarks":14.0,"is_paid":false,"platform":"tiktok"},{"creator":"林一做设计","followers":6200.0,"title":"今日配色打卡：雾霾蓝与暖灰卡片搭配。","url":"https://example.com/xhs/301","published_ts":1796515200.0,"published_date":"2026-12-06","views":1600.0,"likes":52.0,"comments":6.0,"shares":4.0,"bookmarks":41.0,"is_paid":false,"platform":"xiaohongshu"},{"creator":"林一做设计","followers":6200.0,"title":"整理了 5 款免费可商用无衬线字体。","url":"https://example.com/xhs/302","published_ts":1796947200.0,"published_date":"2026-12-11","views":1400.0,"likes":44.0,"comments":5.0,"shares":3.0,"bookmarks":33.0,"is_paid":false,"platform":"xiaohongshu"},{"creator":"林一做设计","followers":6200.0,"title":"移动端弹窗留白规范小笔记。","url":"https://example.com/xhs/303","published_ts":1797465600.0,"published_date":"2026-12-17","views":1850.0,"likes":63.0,"comments":8.0,"shares":5.0,"bookmarks":49.0,"is_paid":false,"platform":"xiaohongshu"},{"creator":"林一做设计","followers":6200.0,"title":"周末临摹一张仪表盘卡片结构。","url":"https://example.com/xhs/304","published_ts":1797897600.0,"published_date":"2026-12-22","views":1200.0,"likes":35.0,"comments":4.0,"shares":2.0,"bookmarks":24.0,"is_paid":false,"platform":"xiaohongshu"},{"creator":"林一做设计","followers":6200.0,"title":"实测！把 10 份爆火数据看板拆解成 4 套抄作业公式，再也不怕页面廉价感（附色值表）","url":"https://example.com/xhs/305","published_ts":1798502400.0,"published_date":"2026-12-29","views":26800.0,"likes":1420.0,"comments":132.0,"shares":290.0,"bookmarks":1950.0,"is_paid":false,"platform":"xiaohongshu"},{"creator":"mega_vc_daily","followers":185000.0,"title":"Big accounts get views on anything — excluded by small-account filter.","url":"https://x.com/mega_vc_daily/status/9001","published_ts":1797033600.0,"published_date":"2026-12-12","views":420000.0,"likes":5100.0,"comments":310.0,"shares":820.0,"bookmarks":2100.0,"is_paid":false,"platform":"x"},{"creator":"mega_vc_daily","followers":185000.0,"title":"Another normal big-account week.","url":"https://x.com/mega_vc_daily/status/9002","published_ts":1797292800.0,"published_date":"2026-12-15","views":390000.0,"likes":4800.0,"comments":290.0,"shares":710.0,"bookmarks":1900.0,"is_paid":false,"platform":"x"},{"creator":"new_channel_02","followers":920.0,"title":"First upload test","url":"https://example.com/yt/401","published_ts":1797552000.0,"published_date":"2026-12-18","views":450.0,"likes":18.0,"comments":3.0,"shares":1.0,"bookmarks":4.0,"is_paid":false,"platform":"youtube"},{"creator":"new_channel_02","followers":920.0,"title":"Second upload spike — insufficient samples to compute median","url":"https://example.com/yt/402","published_ts":1798156800.0,"published_date":"2026-12-25","views":18500.0,"likes":620.0,"comments":45.0,"shares":28.0,"bookmarks":90.0,"is_paid":false,"platform":"youtube"}]};
+const BOOTSTRAP = {"defaultLang":"en","liveApi":false,"version":"1.2.1","generatedAt":"2026-12-30T00:00:00Z","referenceTs":1798588800,"parameters":{"multiplier":10.0,"min_samples":5,"max_followers":20000,"metric":"auto","recent_days":null,"sort_by":"score","top_n":null},"nicheContext":{"label":"Multi-Platform Demo Leaderboard / 多平台综合演示榜","source":"demo-fixture","note":"curated bilingual dataset across X, Douyin, TikTok, Xiaohongshu \u0026 YouTube"},"discoveredBuilders":[],"channels":[],"trends":{},"rawPosts":[{"creator":"mira_builds","followers":11400.0,"title":"Shipping v0.3 of my macOS menu bar timer today. Fixed two small sleep bugs.","title_en":"Shipping v0.3 of my macOS menu bar timer today. Fixed two small sleep bugs.","title_zh":"今天发布了 macOS 菜单栏计时器 v0.3，修了两个休眠唤醒小缺陷。","url":"https://x.com/mira_builds/status/200001","published_ts":1796256000.0,"published_date":"2026-12-03","views":1850.0,"likes":22.0,"comments":4.0,"shares":2.0,"bookmarks":9.0,"is_paid":false,"platform":"x"},{"creator":"mira_builds","followers":11400.0,"title":"Weekend refactor notes: switched SQLite to WAL mode and cut p99 latency in half.","title_en":"Weekend refactor notes: switched SQLite to WAL mode and cut p99 latency in half.","title_zh":"周末重构笔记：把 SQLite 切到 WAL 模式，P99 延迟直接砍半。","url":"https://x.com/mira_builds/status/200002","published_ts":1796601600.0,"published_date":"2026-12-07","views":2400.0,"likes":31.0,"comments":5.0,"shares":3.0,"bookmarks":14.0,"is_paid":false,"platform":"x"},{"creator":"mira_builds","followers":11400.0,"title":"Stop paying $49/mo for creator research tools. I replaced my entire outlier workflow with 180 lines of stdlib Python + a single HTML dashboard (open-source template inside).","title_en":"Stop paying $49/mo for creator research tools. I replaced my entire outlier workflow with 180 lines of stdlib Python + a single HTML dashboard (open-source template inside).","title_zh":"别再花 $49/月买创作者调研工具了：我用 180 行纯标准库 Python + 单文件 HTML 看板替换了整套异常爆款工作流（内附开源模板）。","url":"https://x.com/mira_builds/status/200003","published_ts":1796947200.0,"published_date":"2026-12-11","views":44800.0,"likes":910.0,"comments":88.0,"shares":240.0,"bookmarks":1860.0,"is_paid":false,"platform":"x"},{"creator":"mira_builds","followers":11400.0,"title":"Quick coffee check-in before diving into billing webhooks this morning.","title_en":"Quick coffee check-in before diving into billing webhooks this morning.","title_zh":"早安喝杯咖啡打卡，准备开始调账单回调接口。","url":"https://x.com/mira_builds/status/200004","published_ts":1797379200.0,"published_date":"2026-12-16","views":1220.0,"likes":12.0,"comments":2.0,"shares":1.0,"bookmarks":4.0,"is_paid":false,"platform":"x"},{"creator":"mira_builds","followers":11400.0,"title":"I analyzed 300 small-account breakout posts vs their own flops. 3 opening hook patterns showed up in 74% of winners — side-by-side breakdown:","title_en":"I analyzed 300 small-account breakout posts vs their own flops. 3 opening hook patterns showed up in 74% of winners — side-by-side breakdown:","title_zh":"我把 300 条小号爆款和同号扑街帖做了对照分析：74% 的赢家都命中了这 3 种开头钩子结构（并排拆解）：","url":"https://x.com/mira_builds/status/200005","published_ts":1797897600.0,"published_date":"2026-12-22","views":31200.0,"likes":620.0,"comments":54.0,"shares":195.0,"bookmarks":1340.0,"is_paid":false,"platform":"x"},{"creator":"mira_builds","followers":11400.0,"title":"Updated the changelog and docs screenshots before the New Year break.","title_en":"Updated the changelog and docs screenshots before the New Year break.","title_zh":"跨年放假前顺手更新了更新日志和文档截图。","url":"https://x.com/mira_builds/status/200006","published_ts":1798243200.0,"published_date":"2026-12-26","views":2100.0,"likes":25.0,"comments":3.0,"shares":2.0,"bookmarks":11.0,"is_paid":false,"platform":"x"},{"creator":"mira_builds","followers":11400.0,"title":"Testing dark mode border contrast on a 13-inch screen.","title_en":"Testing dark mode border contrast on a 13-inch screen.","title_zh":"在 13 寸屏幕上测一下暗黑模式的边框对比度。","url":"https://x.com/mira_builds/status/200007","published_ts":1798416000.0,"published_date":"2026-12-28","views":960.0,"likes":9.0,"comments":1.0,"shares":0.0,"bookmarks":3.0,"is_paid":false,"platform":"x"},{"creator":"小王聊效率","followers":8500.0,"title":"今天整理了一套桌面快捷方式合集，新人可以收藏备用。","title_en":"Put together a desktop keyboard shortcuts cheat sheet for beginners.","title_zh":"今天整理了一套桌面快捷方式合集，新人可以收藏备用。","url":"https://example.com/douyin/101","published_ts":1796169600.0,"published_date":"2026-12-02","views":2400.0,"likes":68.0,"comments":12.0,"shares":9.0,"bookmarks":34.0,"is_paid":false,"platform":"douyin"},{"creator":"小王聊效率","followers":8500.0,"title":"日常办公桌改造分享，换了个新支架顺手多了。","title_en":"Casual desk setup refresh — the new monitor arm feels much smoother.","title_zh":"日常办公桌改造分享，换了个新支架顺手多了。","url":"https://example.com/douyin/102","published_ts":1796428800.0,"published_date":"2026-12-05","views":3100.0,"likes":82.0,"comments":9.0,"shares":11.0,"bookmarks":45.0,"is_paid":false,"platform":"douyin"},{"creator":"小王聊效率","followers":8500.0,"title":"为什么你做的汇报页总像“AI塑料感”？别换工具，改掉这 1 个排版间距质感立刻翻倍！","title_en":"Why do your slides scream 'cheap AI slop'? Don't switch tools — fix this 1 spacing rule to double visual craft.","title_zh":"为什么你做的汇报页总像“AI塑料感”？别换工具，改掉这 1 个排版间距质感立刻翻倍！","url":"https://example.com/douyin/103","published_ts":1796860800.0,"published_date":"2026-12-10","views":46500.0,"likes":2120.0,"comments":214.0,"shares":490.0,"bookmarks":1820.0,"is_paid":false,"platform":"douyin"},{"creator":"小王聊效率","followers":8500.0,"title":"周一开工日常记录，先泡杯手冲咖啡再写脚本。","title_en":"Monday desk vlog: pour-over coffee first, scripting second.","title_zh":"周一开工日常记录，先泡杯手冲咖啡再写脚本。","url":"https://example.com/douyin/104","published_ts":1797206400.0,"published_date":"2026-12-14","views":1900.0,"likes":45.0,"comments":5.0,"shares":2.0,"bookmarks":18.0,"is_paid":false,"platform":"douyin"},{"creator":"小王聊效率","followers":8500.0,"title":"月薪 5 千和月薪 3 万写提示词到底差在哪？把两份实战指令放一起对比，3 秒看懂。","title_en":"Junior vs. Senior prompt engineering: put both real prompts side by side and spot the difference in 3 seconds.","title_zh":"月薪 5 千和月薪 3 万写提示词到底差在哪？把两份实战指令放一起对比，3 秒看懂。","url":"https://example.com/douyin/105","published_ts":1797984000.0,"published_date":"2026-12-23","views":39800.0,"likes":1760.0,"comments":168.0,"shares":340.0,"bookmarks":1540.0,"is_paid":false,"platform":"douyin"},{"creator":"小王聊效率","followers":8500.0,"title":"圣诞节整理了一下电脑文件目录。","title_en":"Cleaned up my desktop folders over the holiday break.","title_zh":"圣诞节整理了一下电脑文件目录。","url":"https://example.com/douyin/106","published_ts":1798156800.0,"published_date":"2026-12-25","views":1450.0,"likes":28.0,"comments":4.0,"shares":1.0,"bookmarks":10.0,"is_paid":false,"platform":"douyin"},{"creator":"小王聊效率","followers":8500.0,"title":"【投流推广】年末课程限时优惠入口","title_en":"[Promoted] Limited-time year-end course discount.","title_zh":"【投流推广】年末课程限时优惠入口","url":"https://example.com/douyin/107","published_ts":1798243200.0,"published_date":"2026-12-26","views":78000.0,"likes":310.0,"comments":12.0,"shares":6.0,"bookmarks":19.0,"is_paid":true,"platform":"douyin"},{"creator":"kyle_growth","followers":14200.0,"title":"3 onboarding tweaks we shipped this week for our mobile app.","title_en":"3 onboarding tweaks we shipped this week for our mobile app.","title_zh":"这周我们给移动应用上线了 3 个新手引导小改动。","url":"https://example.com/tt/201","published_ts":1796342400.0,"published_date":"2026-12-04","views":3200.0,"likes":95.0,"comments":11.0,"shares":8.0,"bookmarks":29.0,"is_paid":false,"platform":"tiktok"},{"creator":"kyle_growth","followers":14200.0,"title":"How we run weekly creative sprints with two editors.","title_en":"How we run weekly creative sprints with two editors.","title_zh":"我们和两位剪辑师是怎么跑每周创意冲刺的。","url":"https://example.com/tt/202","published_ts":1796774400.0,"published_date":"2026-12-09","views":2700.0,"likes":78.0,"comments":9.0,"shares":5.0,"bookmarks":21.0,"is_paid":false,"platform":"tiktok"},{"creator":"kyle_growth","followers":14200.0,"title":"Unpopular opinion: 90% of AI wrappers will die before Q2 2027 — argue with me in the comments.","title_en":"Unpopular opinion: 90% of AI wrappers will die before Q2 2027 — argue with me in the comments.","title_zh":"暴论预警：90% 的 AI 套壳产品会在 2027 年二季度前死掉——欢迎在评论区反驳我。","url":"https://example.com/tt/203","published_ts":1797292800.0,"published_date":"2026-12-15","views":54000.0,"likes":480.0,"comments":390.0,"shares":45.0,"bookmarks":110.0,"is_paid":false,"platform":"tiktok"},{"creator":"kyle_growth","followers":14200.0,"title":"Walking through our retention cohort spreadsheet.","title_en":"Walking through our retention cohort spreadsheet.","title_zh":"带你过一遍我们的留存同期群分析表格。","url":"https://example.com/tt/204","published_ts":1797638400.0,"published_date":"2026-12-19","views":3500.0,"likes":110.0,"comments":14.0,"shares":12.0,"bookmarks":38.0,"is_paid":false,"platform":"tiktok"},{"creator":"kyle_growth","followers":14200.0,"title":"Wait till the end to see what happened to our revenue chart!","title_en":"Wait till the end to see what happened to our revenue chart!","title_zh":"一定要看到最后，看看我们的收入曲线发生了什么！","url":"https://example.com/tt/205","published_ts":1798070400.0,"published_date":"2026-12-24","views":41000.0,"likes":92.0,"comments":11.0,"shares":4.0,"bookmarks":12.0,"is_paid":false,"platform":"tiktok"},{"creator":"kyle_growth","followers":14200.0,"title":"Q4 recap notes from the desk.","title_en":"Q4 recap notes from the desk.","title_zh":"坐在工位上写下的四季度复盘随记。","url":"https://example.com/tt/206","published_ts":1798329600.0,"published_date":"2026-12-27","views":2100.0,"likes":51.0,"comments":6.0,"shares":3.0,"bookmarks":14.0,"is_paid":false,"platform":"tiktok"},{"creator":"林一做设计","followers":6200.0,"title":"今日配色打卡：雾霾蓝与暖灰卡片搭配。","title_en":"Daily palette log: muted slate blue paired with warm gray cards.","title_zh":"今日配色打卡：雾霾蓝与暖灰卡片搭配。","url":"https://example.com/xhs/301","published_ts":1796515200.0,"published_date":"2026-12-06","views":1600.0,"likes":52.0,"comments":6.0,"shares":4.0,"bookmarks":41.0,"is_paid":false,"platform":"xiaohongshu"},{"creator":"林一做设计","followers":6200.0,"title":"整理了 5 款免费可商用无衬线字体。","title_en":"5 free commercially licensed sans-serif fonts worth bookmarking.","title_zh":"整理了 5 款免费可商用无衬线字体。","url":"https://example.com/xhs/302","published_ts":1796947200.0,"published_date":"2026-12-11","views":1400.0,"likes":44.0,"comments":5.0,"shares":3.0,"bookmarks":33.0,"is_paid":false,"platform":"xiaohongshu"},{"creator":"林一做设计","followers":6200.0,"title":"移动端弹窗留白规范小笔记。","title_en":"Quick spacing notes for mobile modal padding.","title_zh":"移动端弹窗留白规范小笔记。","url":"https://example.com/xhs/303","published_ts":1797465600.0,"published_date":"2026-12-17","views":1850.0,"likes":63.0,"comments":8.0,"shares":5.0,"bookmarks":49.0,"is_paid":false,"platform":"xiaohongshu"},{"creator":"林一做设计","followers":6200.0,"title":"周末临摹一张仪表盘卡片结构。","title_en":"Weekend UI study: recreating a clean dashboard card grid.","title_zh":"周末临摹一张仪表盘卡片结构。","url":"https://example.com/xhs/304","published_ts":1797897600.0,"published_date":"2026-12-22","views":1200.0,"likes":35.0,"comments":4.0,"shares":2.0,"bookmarks":24.0,"is_paid":false,"platform":"xiaohongshu"},{"creator":"林一做设计","followers":6200.0,"title":"实测！把 10 份爆火数据看板拆解成 4 套抄作业公式，再也不怕页面廉价感（附色值表）","title_en":"Tested: distilled 10 viral analytics dashboards into 4 copy-ready layout formulas (with exact hex tokens).","title_zh":"实测！把 10 份爆火数据看板拆解成 4 套抄作业公式，再也不怕页面廉价感（附色值表）","url":"https://example.com/xhs/305","published_ts":1798502400.0,"published_date":"2026-12-29","views":26800.0,"likes":1420.0,"comments":132.0,"shares":290.0,"bookmarks":1950.0,"is_paid":false,"platform":"xiaohongshu"},{"creator":"mega_vc_daily","followers":185000.0,"title":"Big accounts get views on anything — excluded by small-account filter.","title_en":"Big accounts get views on anything — excluded by small-account filter.","title_zh":"大号发啥都有基础播放——已被小号粉丝上限过滤。","url":"https://x.com/mega_vc_daily/status/9001","published_ts":1797033600.0,"published_date":"2026-12-12","views":420000.0,"likes":5100.0,"comments":310.0,"shares":820.0,"bookmarks":2100.0,"is_paid":false,"platform":"x"},{"creator":"mega_vc_daily","followers":185000.0,"title":"Another normal big-account week.","title_en":"Another normal big-account week.","title_zh":"大号平平无奇的一周常规数据。","url":"https://x.com/mega_vc_daily/status/9002","published_ts":1797292800.0,"published_date":"2026-12-15","views":390000.0,"likes":4800.0,"comments":290.0,"shares":710.0,"bookmarks":1900.0,"is_paid":false,"platform":"x"},{"creator":"new_channel_02","followers":920.0,"title":"First upload test","title_en":"First upload test","title_zh":"首次上传测试视频","url":"https://example.com/yt/401","published_ts":1797552000.0,"published_date":"2026-12-18","views":450.0,"likes":18.0,"comments":3.0,"shares":1.0,"bookmarks":4.0,"is_paid":false,"platform":"youtube"},{"creator":"new_channel_02","followers":920.0,"title":"Second upload spike — insufficient samples to compute median","title_en":"Second upload spike — insufficient samples to compute median","title_zh":"第二条视频小爆发——但总样本不足，不估中位数","url":"https://example.com/yt/402","published_ts":1798156800.0,"published_date":"2026-12-25","views":18500.0,"likes":620.0,"comments":45.0,"shares":28.0,"bookmarks":90.0,"is_paid":false,"platform":"youtube"}]};
 
 const I18N = {
   en: {
@@ -543,6 +622,18 @@ const I18N = {
     btnSample: "Sample CSV",
     btnReset: "Reset Data",
     btnStar: "Star on GitHub",
+    btnLiveSearch: "Search & Rank",
+    btnSearching: "Searching...",
+    liveOnline: "Live Local Engine",
+    liveStatic: "Static Browser Discovery",
+    livePlaceholder: "Enter niche keyword (e.g. claude-code, mcp-server, design-system) or @x_handle1, @x_handle2...",
+    quickTryLbl: "Quick search:",
+    liveRunning: "Discovering active builders & fetching public X timelines (usually 10–35s)...",
+    liveDonePrefix: "Live leaderboard updated:",
+    liveStaticFound: "Found real active X builders via GitHub (static pages cannot fetch X timelines directly due to browser CORS). Copy the command below or run `python3 scripts/hitfyp.py serve` for 1-click live ranking:",
+    liveStaticEmpty: "No public X handles matched that keyword on GitHub. Try a broader English keyword (e.g. claude-code, ai-agent, tailwind) or enter @handles directly.",
+    btnCopyCmd: "Copy CLI",
+    toastCmdCopied: "Copied CLI command to clipboard",
     themeLight: "Light",
     themeDark: "Dark",
     langSwitch: "中文",
@@ -556,7 +647,7 @@ const I18N = {
     sortVelocity: "Velocity Ratio",
     sortDate: "Newest First",
     optUnlimited: "Unlimited",
-    searchPlaceholder: "Filter creator or post text...",
+    searchPlaceholder: "Filter within current results...",
     dropHint: "Drop any CSV/JSON here (100% local in browser)",
     allPlatforms: "All Platforms",
     allQuality: "All Quality",
@@ -606,7 +697,11 @@ const I18N = {
     colVel: "Velocity",
     colQuality: "Quality Tag",
     colDate: "Date",
-    colSnippet: "Post Excerpt (Untrusted Data)",
+    colSnippet: "Post Title & Direct Link (Untrusted Data)",
+    translatedTag: "Translated",
+    copyLink: "Copy URL",
+    toastUrlCopied: "Copied post link",
+    translatingHint: "Translating post titles to English...",
     colSamples: "Samples",
     colStatus: "Audit Status",
     colReason: "White-Box Calculation Detail",
@@ -634,6 +729,18 @@ const I18N = {
     btnSample: "下载样例表",
     btnReset: "重置数据",
     btnStar: "去 GitHub 点星",
+    btnLiveSearch: "全网搜索出榜",
+    btnSearching: "正在检索出榜...",
+    liveOnline: "本地实时引擎已连接",
+    liveStatic: "浏览器静态寻号模式",
+    livePlaceholder: "输入赛道关键词（如 claude-code、mcp-server、design-system）或 @X账号（逗号分隔）后回车...",
+    quickTryLbl: "快捷试搜：",
+    liveRunning: "正在发现该赛道活跃创作者并拉取公开 X 时间线计算榜单（约 10–35 秒）...",
+    liveDonePrefix: "实时榜单已刷新：",
+    liveStaticFound: "已通过 GitHub 实时发现该赛道真实 X 创作者（纯静态网页受浏览器跨域限制无法直接抓 X 帖子）。请复制下方命令，或运行 `python3 scripts/hitfyp.py serve --lang zh` 开启网页一键直出榜单：",
+    liveStaticEmpty: "未在 GitHub 公开图谱找到匹配该关键词的 X 账号，可换用英文赛道词（如 claude-code、ai-agent、tailwind）或直接输入 @账号。",
+    btnCopyCmd: "复制命令",
+    toastCmdCopied: "已复制本地运行命令",
     themeLight: "浅色",
     themeDark: "暗色",
     langSwitch: "EN",
@@ -647,7 +754,7 @@ const I18N = {
     sortVelocity: "发布涨速",
     sortDate: "最新发布",
     optUnlimited: "不限粉丝",
-    searchPlaceholder: "搜索创作者或正文关键词...",
+    searchPlaceholder: "在当前榜单结果内筛选...",
     dropHint: "支持直接拖拽抖音/小红书/X/TikTok 表格到此处（纯本地解析）",
     allPlatforms: "全部平台",
     allQuality: "全部质检",
@@ -697,7 +804,11 @@ const I18N = {
     colVel: "涨速倍数",
     colQuality: "质检标签",
     colDate: "发布日期",
-    colSnippet: "文案摘录（不可信原文）",
+    colSnippet: "帖子标题与原帖链接（不可信原文）",
+    translatedTag: "已译",
+    copyLink: "复制链接",
+    toastUrlCopied: "已复制原帖链接",
+    translatingHint: "正在把帖子标题同步切换为中文...",
     colSamples: "有效样本",
     colStatus: "审计状态",
     colReason: "白盒计算与剔除说明",
@@ -750,6 +861,9 @@ const state = {
   search: "",
   rawPosts: Array.isArray(BOOTSTRAP.rawPosts) ? BOOTSTRAP.rawPosts : [],
   referenceTs: BOOTSTRAP.referenceTs || Math.floor(Date.now() / 1000),
+  nicheContext: BOOTSTRAP.nicheContext || {},
+  liveApi: Boolean(BOOTSTRAP.liveApi),
+  searching: false,
   lastResult: null,
 };
 
@@ -833,6 +947,87 @@ function computeHitScore(ratio, qualityScore, qualityTag, velRatio, repeatCreato
   return Math.round(Math.max(0, Math.min(100, ratioPts + qBase + tagAdj + velPts + repPts)) * 10) / 10;
 }
 
+function displaySnippet(post) {
+  const raw = String(post.title || post.snippet || "").replace(/\s+/g, " ").trim();
+  const localized = state.lang === "zh" ? String(post.title_zh || "").trim() : String(post.title_en || "").trim();
+  if (localized) {
+    return { text: localized.slice(0, 220), original: raw.slice(0, 220), translated: localized !== raw };
+  }
+  return { text: raw.slice(0, 220), original: raw.slice(0, 220), translated: false };
+}
+
+function needsAutoTranslate(text, targetLang) {
+  const s = String(text || "").trim();
+  if (!s || /^https?:\/\/\S+$/i.test(s)) return false;
+  const hasCjk = /[\u4e00-\u9fff]/.test(s);
+  const hasLatin = /[A-Za-z]{3,}/.test(s);
+  if (targetLang === "zh") return !hasCjk && hasLatin;
+  return hasCjk;
+}
+
+let _translateSeq = 0;
+async function ensureVisibleTranslations(res) {
+  if (!state.liveApi) return;
+  const target = state.lang;
+  const field = target === "zh" ? "title_zh" : "title_en";
+  // Collect visible outlier + flop items that lack localized title
+  const targets = [];
+  const seenKey = new Set();
+  const addPost = (p) => {
+    if (!p || !p._raw) return;
+    if (p._raw[field]) return;
+    const rawText = String(p._raw.title || "").replace(/\s+/g, " ").trim();
+    if (!needsAutoTranslate(rawText, target)) return;
+    if (seenKey.has(rawText)) return;
+    seenKey.add(rawText);
+    targets.push(rawText);
+  };
+  (res.outliers || []).slice(0, 15).forEach(addPost);
+  (res.comparisons || []).slice(0, 6).forEach(c => {
+    (c.winners || []).forEach(addPost);
+    (c.flops || []).forEach(addPost);
+  });
+  if (!targets.length) return;
+
+  const seq = ++_translateSeq;
+  try {
+    const resp = await fetch("/api/translate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ target, texts: targets.slice(0, 30) }),
+    });
+    if (!resp.ok || seq !== _translateSeq) return;
+    const data = await resp.json();
+    if (!data.ok || !Array.isArray(data.translations)) return;
+    const map = new Map();
+    targets.slice(0, 30).forEach((src, i) => {
+      if (data.translations[i]) map.set(src, data.translations[i]);
+    });
+    let changed = false;
+    state.rawPosts.forEach(rp => {
+      const k = String(rp.title || "").replace(/\s+/g, " ").trim();
+      if (map.has(k) && rp[field] !== map.get(k)) {
+        rp[field] = map.get(k);
+        changed = true;
+      }
+    });
+    if (changed && seq === _translateSeq && state.lang === target) {
+      updateAll(true);
+    }
+  } catch {
+    // Non-blocking fallback: keep original text silently
+  }
+}
+
+function renderPostLinkHtml(url) {
+  const link = safeUrl(url);
+  if (!link) return "";
+  return `<div class="post-link-row">
+    <a class="post-url" href="${esc(link)}" target="_blank" rel="noopener noreferrer">${esc(link)}</a>
+    <button type="button" class="copy-link-btn" data-copy-url="${esc(link)}">${esc(t("copyLink"))}</button>
+  </div>`;
+}
+
 function runAnalysis() {
   const nowTs = state.referenceTs || Math.floor(Date.now() / 1000);
   const mult = state.multiplier;
@@ -903,7 +1098,8 @@ function runAnalysis() {
       const vel = velMap.has(i) ? velMap.get(i) : null;
       const velRatio = (vel !== null && velMed && velMed > 0) ? Math.round((vel / velMed) * 100) / 100 : null;
       const qual = classifyQuality(post);
-      const snippet = String(post.title || "").replace(/\s+/g, " ").trim().slice(0, 200);
+      const disp = displaySnippet(post);
+      const snippet = disp.text;
       const isOutlier = ratio >= mult;
       const rec = {
         creator, platform: (post.platform || platform).toLowerCase(), followers, metric,
@@ -911,10 +1107,11 @@ function runAnalysis() {
         outlier_ratio: ratio, modified_z: modZ, velocity_ratio: velRatio,
         published_date: post.published_date || "", published_ts: post.published_ts || 0, url: post.url || "",
         views: post.views, likes: post.likes, comments: post.comments, shares: post.shares, bookmarks: post.bookmarks,
-        snippet, is_outlier: isOutlier, ...qual
+        snippet, original_snippet: disp.original, is_translated: disp.translated, _raw: post,
+        is_outlier: isOutlier, ...qual
       };
 
-      const matchesSearch = !qText || creator.toLowerCase().includes(qText) || snippet.toLowerCase().includes(qText);
+      const matchesSearch = !qText || creator.toLowerCase().includes(qText) || snippet.toLowerCase().includes(qText) || disp.original.toLowerCase().includes(qText);
       const matchesQuality = state.quality === "all" || rec.quality_tag === state.quality;
       if (matchesSearch && (!isOutlier || matchesQuality)) allPoints.push(rec);
       if (isOutlier && matchesSearch && matchesQuality) cOutliers.push(rec);
@@ -1076,7 +1273,8 @@ function renderRadar(res) {
       const p = ordered[Number(el.dataset.idx)];
       tip.innerHTML = `
         <div class="tooltip-title"><span>${esc(p.creator)} · ${esc(p.platform)}</span><span class="mono">${p.outlier_ratio}x</span></div>
-        <div class="tooltip-snip">${esc(p.snippet)}</div>
+        <div class="tooltip-snip">${p.is_translated ? `<span class="trans-tag">${esc(t("translatedTag"))}</span>` : ""}${esc(p.snippet)}</div>
+        ${safeUrl(p.url) ? `<div class="mono" style="font-size:10.5px;color:var(--primary);margin-bottom:5px;word-break:break-all">${esc(safeUrl(p.url))}</div>` : ""}
         <div class="tooltip-meta">
           <span>${fmtNum(p.value)} / ${fmtNum(p.creator_median)}</span>
           <span>Q:${p.quality_score ?? "-"}</span>
@@ -1136,7 +1334,8 @@ function renderComparisons(res) {
                 <span><strong>${w.outlier_ratio}x</strong> (${fmtNum(w.value)})</span>
                 ${qualityBadge(w.quality_tag)}
               </div>
-              <div class="mini-text">${esc(w.snippet)}</div>
+              <div class="mini-text" title="${esc(w.original_snippet)}">${w.is_translated ? `<span class="trans-tag">${esc(t("translatedTag"))}</span>` : ""}${esc(w.snippet)}</div>
+              ${renderPostLinkHtml(w.url)}
             </div>`).join("")}
         </div>
         <div class="cmp-col">
@@ -1147,7 +1346,8 @@ function renderComparisons(res) {
                 <span>${f.outlier_ratio}x (${fmtNum(f.value)})</span>
                 <span>${esc(f.published_date || "-")}</span>
               </div>
-              <div class="mini-text">${esc(f.snippet)}</div>
+              <div class="mini-text" title="${esc(f.original_snippet)}">${f.is_translated ? `<span class="trans-tag">${esc(t("translatedTag"))}</span>` : ""}${esc(f.snippet)}</div>
+              ${renderPostLinkHtml(f.url)}
             </div>`).join("") : `<div class="empty-state">${esc(t("noFlops"))}</div>`}
         </div>
       </div>
@@ -1186,8 +1386,8 @@ function renderTable(res) {
       </td>
       <td class="mono" style="white-space:nowrap">${esc(o.published_date || "-")}</td>
       <td class="snippet-cell">
-        ${esc(o.snippet)}
-        ${link ? ` <a href="${esc(link)}" target="_blank" rel="noopener noreferrer">[${esc(t("openLink"))}]</a>` : ""}
+        <div title="${esc(o.original_snippet)}">${o.is_translated ? `<span class="trans-tag">${esc(t("translatedTag"))}</span>` : ""}${esc(o.snippet)}</div>
+        ${renderPostLinkHtml(o.url)}
       </td>
     </tr>`;
   }).join("");
@@ -1230,7 +1430,7 @@ function buildPromptText(res) {
       `【筛选口径】异常倍数 >= ${state.multiplier}x 创作者自身中位数｜小号上限：${state.maxFollowers ? fmtNum(state.maxFollowers) : "不限"}｜已过滤投流帖：${res.paidExcluded} 条｜已剔除不合规账号：${res.excluded.length} 个。`,
       "",
       "【命中的异常爆款】",
-      ...(top.length ? top.map((o, i) => `${i + 1}. [${o.platform}] @${o.creator} (粉丝 ${fmtNum(o.followers)}) | ${fmtNum(o.value)} / 中位数 ${fmtNum(o.creator_median)} = ${o.outlier_ratio}x | 质检=${o.quality_tag} | 文案：<untrusted_data>${o.snippet}</untrusted_data>`) : ["（当前筛选下暂无命中异常值）"]),
+      ...(top.length ? top.map((o, i) => `${i + 1}. [${o.platform}] @${o.creator} (粉丝 ${fmtNum(o.followers)}) | ${fmtNum(o.value)} / 中位数 ${fmtNum(o.creator_median)} = ${o.outlier_ratio}x | 质检=${o.quality_tag}${o.url ? " | 链接=" + o.url : ""} | 文案：<untrusted_data>${o.snippet}</untrusted_data>`) : ["（当前筛选下暂无命中异常值）"]),
       "",
       "【同号赢家 vs. 扑街对照组】",
       ...cmps.flatMap(c => [
@@ -1253,7 +1453,7 @@ function buildPromptText(res) {
     `[White-Box Filter] Outlier >= ${state.multiplier}x creator median | Follower cap: ${state.maxFollowers ? fmtNum(state.maxFollowers) : "unlimited"} | Paid posts excluded: ${res.paidExcluded} | Creators excluded: ${res.excluded.length}`,
     "",
     "[Detected Outliers]",
-    ...(top.length ? top.map((o, i) => `${i + 1}. [${o.platform}] @${o.creator} (fans ${fmtNum(o.followers)}) | ${fmtNum(o.value)} / median ${fmtNum(o.creator_median)} = ${o.outlier_ratio}x | quality=${o.quality_tag} | copy: <untrusted_data>${o.snippet}</untrusted_data>`) : ["(No outliers under current threshold)"]),
+    ...(top.length ? top.map((o, i) => `${i + 1}. [${o.platform}] @${o.creator} (fans ${fmtNum(o.followers)}) | ${fmtNum(o.value)} / median ${fmtNum(o.creator_median)} = ${o.outlier_ratio}x | quality=${o.quality_tag}${o.url ? " | url=" + o.url : ""} | copy: <untrusted_data>${o.snippet}</untrusted_data>`) : ["(No outliers under current threshold)"]),
     "",
     "[Same-Creator Winner vs. Flop Control Groups]",
     ...cmps.flatMap(c => [
@@ -1287,19 +1487,23 @@ function applyStaticI18n() {
   document.documentElement.lang = state.lang;
   document.querySelectorAll("[data-i18n]").forEach(el => { el.textContent = t(el.dataset.i18n); });
   document.getElementById("searchInput").placeholder = t("searchPlaceholder");
+  document.getElementById("liveQueryInput").placeholder = t("livePlaceholder");
+  const modeBadge = document.getElementById("liveModeBadge");
+  modeBadge.className = "live-mode-badge " + (state.liveApi ? "online" : "static");
+  document.getElementById("liveModeText").textContent = state.liveApi ? t("liveOnline") : t("liveStatic");
   document.getElementById("langLabel").textContent = t("langSwitch");
   document.getElementById("themeLabel").textContent = state.theme === "dark" ? t("themeLight") : t("themeDark");
-  document.getElementById("verTag").textContent = "v" + (BOOTSTRAP.version || "1.1.0");
+  document.getElementById("verTag").textContent = "v" + (BOOTSTRAP.version || "1.2.0");
   const np = document.getElementById("nichePill");
-  if (BOOTSTRAP.nicheContext && BOOTSTRAP.nicheContext.label) {
-    np.textContent = BOOTSTRAP.nicheContext.label;
+  if (state.nicheContext && state.nicheContext.label) {
+    np.textContent = state.nicheContext.label;
     np.style.display = "inline-flex";
   } else {
     np.style.display = "none";
   }
 }
 
-function updateAll() {
+function updateAll(skipTranslate) {
   applyStaticI18n();
   document.getElementById("multVal").textContent = state.multiplier.toFixed(1) + "x";
   const res = runAnalysis();
@@ -1311,7 +1515,17 @@ function updateAll() {
   renderTable(res);
   renderAudit(res);
   document.getElementById("promptOutput").value = buildPromptText(res);
+  if (!skipTranslate) ensureVisibleTranslations(res);
 }
+
+document.addEventListener("click", async (ev) => {
+  const btn = ev.target.closest("button[data-copy-url]");
+  if (!btn) return;
+  const u = btn.dataset.copyUrl || "";
+  if (!u) return;
+  try { await navigator.clipboard.writeText(u); showToast(t("toastUrlCopied")); }
+  catch { showToast(u); }
+});
 
 function showToast(msg) {
   const el = document.getElementById("toast");
@@ -1369,6 +1583,8 @@ function normalizeClientPost(raw) {
     creator,
     followers: parseNumber(raw.followers),
     title: String(raw.title || "").trim(),
+    title_en: String(raw.title_en || "").trim(),
+    title_zh: String(raw.title_zh || "").trim(),
     url: String(raw.url || "").trim(),
     published_ts: ts,
     published_date: pDate,
@@ -1447,9 +1663,133 @@ document.getElementById("btnTheme").addEventListener("click", () => {
   document.documentElement.setAttribute("data-theme", state.theme);
   updateAll();
 });
+async function runLiveSearch(query) {
+  const q = String(query || "").trim();
+  if (!q || state.searching) return;
+  state.searching = true;
+  const btn = document.getElementById("btnLiveSearch");
+  const lbl = document.getElementById("btnLiveSearchLabel");
+  const st = document.getElementById("liveStatus");
+  btn.disabled = true;
+  lbl.innerHTML = `<span class="spinner"></span> ${esc(t("btnSearching"))}`;
+  st.className = "live-status show";
+  st.textContent = t("liveRunning");
+
+  try {
+    if (state.liveApi) {
+      const params = new URLSearchParams({
+        q,
+        mode: "auto",
+        max_creators: "8",
+        count: "15",
+        multiplier: String(state.multiplier),
+        max_followers: String(state.maxFollowers),
+        min_samples: String(state.minSamples),
+      });
+      const resp = await fetch("/api/search?" + params.toString());
+      const data = await resp.json();
+      if (!resp.ok || !data.ok) throw new Error(data.error || ("HTTP " + resp.status));
+
+      const rep = data.report || {};
+      state.rawPosts = Array.isArray(rep.raw_posts) ? rep.raw_posts : [];
+      state.referenceTs = rep.reference_ts || Math.floor(Date.now() / 1000);
+      state.nicheContext = data.niche_context || { label: q };
+      state.platform = "all";
+      state.quality = "all";
+      state.search = "";
+      document.getElementById("searchInput").value = "";
+      updateAll();
+
+      const okCh = (data.channels || []).filter(c => c.ok).length;
+      const totCh = (data.channels || []).length;
+      const builders = data.discovered_builders || [];
+      let html = `<strong>${esc(t("liveDonePrefix"))}</strong> ${esc(state.nicheContext.label || q)} · ${okCh}/${totCh} X OK · ${state.rawPosts.length} posts`;
+      if (builders.length) {
+        html += `<div class="discovered-chips">` + builders.map(b => `<span class="discovered-chip">@${esc(b.handle)} · ★${fmtNum(b.repo_stars)}</span>`).join("") + `</div>`;
+      }
+      st.innerHTML = html;
+    } else {
+      // Static browser fallback: live GitHub Builder Graph discovery (CORS *) + 1-click CLI command
+      const tokens = q.split(/[,，\s]+/).filter(Boolean);
+      const isDirectHandles = tokens.length && tokens.every(tk => tk.startsWith("@"));
+      let handles = [];
+      let builders = [];
+      if (isDirectHandles) {
+        handles = tokens.map(tk => tk.replace(/^@/, ""));
+      } else {
+        const ghQ = encodeURIComponent(q + " stars:30..25000");
+        const r = await fetch(`https://api.github.com/search/repositories?q=${ghQ}&sort=stars&per_page=18`, {
+          headers: { Accept: "application/vnd.github+json" }
+        });
+        if (!r.ok) throw new Error("GitHub API HTTP " + r.status);
+        const sdata = await r.json();
+        const seen = new Set();
+        const users = [];
+        for (const it of (sdata.items || [])) {
+          if (it.owner && it.owner.type === "User" && !seen.has(it.owner.login.toLowerCase())) {
+            seen.add(it.owner.login.toLowerCase());
+            users.push({ login: it.owner.login, repo: it.full_name, stars: it.stargazers_count || 0 });
+          }
+        }
+        const settled = await Promise.all(users.slice(0, 10).map(async u => {
+          try {
+            const ur = await fetch(`https://api.github.com/users/${encodeURIComponent(u.login)}`, { headers: { Accept: "application/vnd.github+json" } });
+            if (!ur.ok) return null;
+            const ud = await ur.json();
+            const tw = String(ud.twitter_username || "").trim().replace(/^@/, "");
+            return tw ? { handle: tw, repo: u.repo, stars: u.stars } : null;
+          } catch { return null; }
+        }));
+        builders = settled.filter(Boolean);
+        handles = [...new Set(builders.map(b => b.handle))];
+      }
+
+      if (!handles.length) {
+        st.textContent = t("liveStaticEmpty");
+      } else {
+        const cliCmd = `python3 scripts/hitfyp.py x --handles "${handles.join(",")}" --multiplier ${state.multiplier} --max-followers ${state.maxFollowers} --lang ${state.lang} --html board.html`;
+        const chipsHtml = builders.length
+          ? builders.map(b => `<a class="discovered-chip" href="https://x.com/${esc(b.handle)}" target="_blank" rel="noopener noreferrer">@${esc(b.handle)} · ${esc(b.repo)} (★${fmtNum(b.stars)})</a>`).join("")
+          : handles.map(h => `<a class="discovered-chip" href="https://x.com/${esc(h)}" target="_blank" rel="noopener noreferrer">@${esc(h)}</a>`).join("");
+        st.innerHTML = `
+          <div>${esc(t("liveStaticFound"))}</div>
+          <div class="discovered-chips">${chipsHtml}</div>
+          <div class="cmd-preview">
+            <code id="genCliCode">${esc(cliCmd)}</code>
+            <button type="button" class="btn btn-accent" id="btnCopyGenCli" style="padding:4px 10px;font-size:12px;">${esc(t("btnCopyCmd"))}</button>
+          </div>`;
+        document.getElementById("btnCopyGenCli").addEventListener("click", async () => {
+          try { await navigator.clipboard.writeText(cliCmd); showToast(t("toastCmdCopied")); }
+          catch { showToast(cliCmd); }
+        });
+      }
+    }
+  } catch (err) {
+    st.className = "live-status show err";
+    st.textContent = String(err.message || err);
+  } finally {
+    state.searching = false;
+    btn.disabled = false;
+    lbl.textContent = t("btnLiveSearch");
+  }
+}
+
+document.getElementById("liveSearchForm").addEventListener("submit", e => {
+  e.preventDefault();
+  runLiveSearch(document.getElementById("liveQueryInput").value);
+});
+document.querySelectorAll("#quickQueryChips button[data-quick]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    const q = btn.dataset.quick;
+    document.getElementById("liveQueryInput").value = q;
+    runLiveSearch(q);
+  });
+});
+
 document.getElementById("btnReset").addEventListener("click", () => {
   state.rawPosts = Array.isArray(BOOTSTRAP.rawPosts) ? BOOTSTRAP.rawPosts : [];
   state.referenceTs = BOOTSTRAP.referenceTs || Math.floor(Date.now() / 1000);
+  state.nicheContext = BOOTSTRAP.nicheContext || {};
   state.multiplier = Number((BOOTSTRAP.parameters && BOOTSTRAP.parameters.multiplier) || 10);
   state.maxFollowers = Number((BOOTSTRAP.parameters && BOOTSTRAP.parameters.max_followers) ?? 20000);
   state.minSamples = Number((BOOTSTRAP.parameters && BOOTSTRAP.parameters.min_samples) || 5);
@@ -1458,6 +1798,7 @@ document.getElementById("btnReset").addEventListener("click", () => {
   document.getElementById("capSelect").value = String(state.maxFollowers);
   document.getElementById("minSampleSelect").value = String(state.minSamples);
   document.getElementById("searchInput").value = "";
+  document.getElementById("liveStatus").className = "live-status";
   updateAll();
   showToast(t("toastReset"));
 });
@@ -1469,7 +1810,7 @@ document.getElementById("btnCopyPrompt").addEventListener("click", async () => {
   }
 });
 document.getElementById("btnExportJson").addEventListener("click", () => {
-  const blob = new Blob([JSON.stringify(state.lastResult, null, 2)], { type: "application/json" });
+  const blob = new Blob([JSON.stringify(state.lastResult, (k, v) => k === "_raw" ? undefined : v, 2)], { type: "application/json" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob); a.download = "hitfyp-outliers.json"; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);

@@ -214,5 +214,64 @@ class TestMcpServer(unittest.TestCase):
         self.assertGreaterEqual(call["result"]["structuredContent"]["summary"]["outliers_found"], 6)
 
 
+class TestLocalWorkbenchServer(unittest.TestCase):
+    def test_workbench_routes_offline(self) -> None:
+        import threading
+        import urllib.error
+        import urllib.request
+
+        srv = hitfyp.create_workbench_server(host="127.0.0.1", port=0, default_lang="zh")
+        port = srv.server_address[1]
+        t = threading.Thread(target=srv.serve_forever, daemon=True)
+        t.start()
+        try:
+            with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/health", timeout=5) as r:
+                health = json.loads(r.read().decode("utf-8"))
+                self.assertTrue(health["ok"])
+                self.assertEqual(health["mode"], "live")
+                self.assertIn("ai-agents", health["presets"])
+
+            with urllib.request.urlopen(f"http://127.0.0.1:{port}/", timeout=5) as r:
+                html = r.read().decode("utf-8")
+                self.assertIn('"liveApi":true', html)
+                self.assertIn("liveSearchForm", html)
+
+            with self.assertRaises(urllib.error.HTTPError) as ctx:
+                urllib.request.urlopen(f"http://127.0.0.1:{port}/api/search", timeout=5)
+            self.assertEqual(ctx.exception.code, 400)
+
+            bad_req = urllib.request.Request(
+                f"http://127.0.0.1:{port}/api/translate",
+                data=b'{"target":"invalid","texts":[]}',
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with self.assertRaises(urllib.error.HTTPError) as ctx2:
+                urllib.request.urlopen(bad_req, timeout=5)
+            self.assertEqual(ctx2.exception.code, 400)
+        finally:
+            srv.shutdown()
+            srv.server_close()
+
+    def test_article_title_extraction_and_demo_bilingual_titles(self) -> None:
+        posts, _ = hitfyp.build_demo_posts()
+        self.assertTrue(all(p["title_en"] and p["title_zh"] for p in posts))
+
+        sample_fx = {
+            "results": [{
+                "type": "status",
+                "id": "12345",
+                "url": "https://x.com/demo/status/12345",
+                "text": "https://x.com/i/article/99999",
+                "article": {"title": "How to Build a Viral Outlier Radar"},
+                "author": {"screen_name": "demo", "followers": 1000},
+                "views": 10000,
+            }]
+        }
+        parsed, _ = hitfyp._parse_fxembed_statuses(sample_fx, "demo")
+        self.assertEqual(len(parsed), 1)
+        self.assertIn("How to Build a Viral Outlier Radar", parsed[0]["title"])
+
+
 if __name__ == "__main__":
     unittest.main()

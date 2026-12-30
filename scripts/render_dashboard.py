@@ -29,11 +29,12 @@ def _safe_json_for_script(obj: Any) -> str:
     )
 
 
-def render_html_dashboard(report: dict[str, Any], default_lang: str = "en") -> str:
+def render_html_dashboard(report: dict[str, Any], default_lang: str = "en", *, live_api: bool = False) -> str:
     lang = "zh" if default_lang == "zh" else "en"
     bootstrap = {
         "defaultLang": lang,
-        "version": report.get("version", "1.0.0"),
+        "liveApi": bool(live_api),
+        "version": report.get("version", "1.2.0"),
         "generatedAt": report.get("generated_at", ""),
         "referenceTs": report.get("reference_ts"),
         "parameters": report.get("parameters", {}),
@@ -271,6 +272,24 @@ def render_html_dashboard(report: dict[str, Any], default_lang: str = "en") -> s
   .mini-post.flop-item {{ border-left: 3px solid var(--border-strong); opacity: 0.9; }}
   .mini-meta {{ display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; font-family: var(--font-mono); font-size: 11px; color: var(--text-muted); }}
   .mini-text {{ color: var(--text); word-break: break-word; }}
+  .post-link-row {{
+    display: flex; align-items: center; gap: 6px; margin-top: 5px; flex-wrap: wrap;
+    font-family: var(--font-mono); font-size: 11.5px;
+  }}
+  .post-url {{
+    color: var(--primary); word-break: break-all; text-decoration: underline;
+    text-decoration-color: var(--border-strong); text-underline-offset: 2px;
+  }}
+  .post-url:hover {{ text-decoration-color: var(--primary); }}
+  .trans-tag {{
+    display: inline-block; font-size: 10px; font-weight: 700; padding: 1px 5px; border-radius: 4px;
+    background: var(--primary-soft); color: var(--primary); margin-right: 5px; vertical-align: 1px;
+  }}
+  .copy-link-btn {{
+    padding: 1px 6px; border-radius: 5px; border: 1px solid var(--border-strong);
+    background: var(--surface); color: var(--text-muted); font-size: 10.5px; cursor: pointer;
+  }}
+  .copy-link-btn:hover {{ border-color: var(--primary); color: var(--primary); }}
 
   /* Data Table */
   .table-wrap {{ overflow-x: auto; }}
@@ -298,6 +317,44 @@ def render_html_dashboard(report: dict[str, Any], default_lang: str = "en") -> s
     border-radius: 999px; background: var(--accent-soft); color: var(--accent);
     font-size: 12px; font-weight: 700; max-width: 100%;
   }}
+
+  /* Live Search Hero Bar */
+  .live-search-card {{
+    background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius);
+    padding: 14px 16px; box-shadow: var(--shadow-sm); margin-bottom: 14px;
+    display: flex; flex-direction: column; gap: 10px;
+  }}
+  .live-search-row {{ display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }}
+  .live-mode-badge {{
+    display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px;
+    font-size: 11px; font-weight: 700; white-space: nowrap;
+  }}
+  .live-mode-badge.online {{ background: var(--gold-soft); color: var(--gold); }}
+  .live-mode-badge.static {{ background: var(--primary-soft); color: var(--primary); }}
+  .live-dot {{ width: 7px; height: 7px; border-radius: 999px; background: currentColor; display: inline-block; }}
+  .live-input {{
+    flex: 1; min-width: 240px; padding: 9px 12px; border-radius: 8px;
+    border: 1.5px solid var(--border-strong); background: var(--bg); color: var(--text); font-size: 14px;
+  }}
+  .live-input:focus {{ border-color: var(--primary); }}
+  .live-status {{
+    font-size: 12px; color: var(--text-muted); padding: 8px 12px; border-radius: 8px;
+    background: var(--surface-2); display: none; line-height: 1.6;
+  }}
+  .live-status.show {{ display: block; }}
+  .live-status.err {{ background: var(--danger-soft); color: var(--danger); }}
+  .discovered-chips {{ display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }}
+  .discovered-chip {{
+    display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 6px;
+    background: var(--surface); border: 1px solid var(--border-strong); font-family: var(--font-mono); font-size: 12px;
+  }}
+  .cmd-preview {{
+    margin-top: 8px; padding: 8px 10px; border-radius: 7px; background: var(--bg);
+    border: 1px solid var(--border-strong); font-family: var(--font-mono); font-size: 12px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; overflow-x: auto;
+  }}
+  @keyframes spin {{ to {{ transform: rotate(360deg); }} }}
+  .spinner {{ width: 14px; height: 14px; border: 2px solid currentColor; border-top-color: transparent; border-radius: 999px; animation: spin 0.7s linear infinite; display: inline-block; }}
 
   /* Badges */
   .badge {{
@@ -394,6 +451,29 @@ def render_html_dashboard(report: dict[str, Any], default_lang: str = "en") -> s
   </header>
 
   <main class="container">
+    <!-- Live Niche / Handle Search Bar -->
+    <section class="live-search-card">
+      <div class="live-search-row">
+        <span class="live-mode-badge" id="liveModeBadge"><span class="live-dot"></span><span id="liveModeText"></span></span>
+        <form id="liveSearchForm" style="display:flex;flex:1;min-width:260px;gap:8px;flex-wrap:wrap;align-items:center;">
+          <input id="liveQueryInput" class="live-input" type="text" autocomplete="off" />
+          <button type="submit" class="btn btn-primary" id="btnLiveSearch">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <span id="btnLiveSearchLabel" data-i18n="btnLiveSearch"></span>
+          </button>
+        </form>
+      </div>
+      <div class="chip-row" id="quickQueryChips">
+        <span class="control-label" data-i18n="quickTryLbl"></span>
+        <button type="button" class="chip" data-quick="ai-agents">ai-agents</button>
+        <button type="button" class="chip" data-quick="claude-code">claude-code</button>
+        <button type="button" class="chip" data-quick="mcp-server">mcp-server</button>
+        <button type="button" class="chip" data-quick="design-system">design-system</button>
+        <button type="button" class="chip" data-quick="@ethanplusai, @densancar">@ethanplusai, @densancar</button>
+      </div>
+      <div class="live-status" id="liveStatus"></div>
+    </section>
+
     <!-- Interactive White-Box Filter & Dropzone Bar -->
     <section class="controls-card" id="dropZone">
       <div class="controls-row">
@@ -590,6 +670,18 @@ const I18N = {{
     btnSample: "Sample CSV",
     btnReset: "Reset Data",
     btnStar: "Star on GitHub",
+    btnLiveSearch: "Search & Rank",
+    btnSearching: "Searching...",
+    liveOnline: "Live Local Engine",
+    liveStatic: "Static Browser Discovery",
+    livePlaceholder: "Enter niche keyword (e.g. claude-code, mcp-server, design-system) or @x_handle1, @x_handle2...",
+    quickTryLbl: "Quick search:",
+    liveRunning: "Discovering active builders & fetching public X timelines (usually 10–35s)...",
+    liveDonePrefix: "Live leaderboard updated:",
+    liveStaticFound: "Found real active X builders via GitHub (static pages cannot fetch X timelines directly due to browser CORS). Copy the command below or run `python3 scripts/hitfyp.py serve` for 1-click live ranking:",
+    liveStaticEmpty: "No public X handles matched that keyword on GitHub. Try a broader English keyword (e.g. claude-code, ai-agent, tailwind) or enter @handles directly.",
+    btnCopyCmd: "Copy CLI",
+    toastCmdCopied: "Copied CLI command to clipboard",
     themeLight: "Light",
     themeDark: "Dark",
     langSwitch: "中文",
@@ -603,7 +695,7 @@ const I18N = {{
     sortVelocity: "Velocity Ratio",
     sortDate: "Newest First",
     optUnlimited: "Unlimited",
-    searchPlaceholder: "Filter creator or post text...",
+    searchPlaceholder: "Filter within current results...",
     dropHint: "Drop any CSV/JSON here (100% local in browser)",
     allPlatforms: "All Platforms",
     allQuality: "All Quality",
@@ -653,7 +745,11 @@ const I18N = {{
     colVel: "Velocity",
     colQuality: "Quality Tag",
     colDate: "Date",
-    colSnippet: "Post Excerpt (Untrusted Data)",
+    colSnippet: "Post Title & Direct Link (Untrusted Data)",
+    translatedTag: "Translated",
+    copyLink: "Copy URL",
+    toastUrlCopied: "Copied post link",
+    translatingHint: "Translating post titles to English...",
     colSamples: "Samples",
     colStatus: "Audit Status",
     colReason: "White-Box Calculation Detail",
@@ -681,6 +777,18 @@ const I18N = {{
     btnSample: "下载样例表",
     btnReset: "重置数据",
     btnStar: "去 GitHub 点星",
+    btnLiveSearch: "全网搜索出榜",
+    btnSearching: "正在检索出榜...",
+    liveOnline: "本地实时引擎已连接",
+    liveStatic: "浏览器静态寻号模式",
+    livePlaceholder: "输入赛道关键词（如 claude-code、mcp-server、design-system）或 @X账号（逗号分隔）后回车...",
+    quickTryLbl: "快捷试搜：",
+    liveRunning: "正在发现该赛道活跃创作者并拉取公开 X 时间线计算榜单（约 10–35 秒）...",
+    liveDonePrefix: "实时榜单已刷新：",
+    liveStaticFound: "已通过 GitHub 实时发现该赛道真实 X 创作者（纯静态网页受浏览器跨域限制无法直接抓 X 帖子）。请复制下方命令，或运行 `python3 scripts/hitfyp.py serve --lang zh` 开启网页一键直出榜单：",
+    liveStaticEmpty: "未在 GitHub 公开图谱找到匹配该关键词的 X 账号，可换用英文赛道词（如 claude-code、ai-agent、tailwind）或直接输入 @账号。",
+    btnCopyCmd: "复制命令",
+    toastCmdCopied: "已复制本地运行命令",
     themeLight: "浅色",
     themeDark: "暗色",
     langSwitch: "EN",
@@ -694,7 +802,7 @@ const I18N = {{
     sortVelocity: "发布涨速",
     sortDate: "最新发布",
     optUnlimited: "不限粉丝",
-    searchPlaceholder: "搜索创作者或正文关键词...",
+    searchPlaceholder: "在当前榜单结果内筛选...",
     dropHint: "支持直接拖拽抖音/小红书/X/TikTok 表格到此处（纯本地解析）",
     allPlatforms: "全部平台",
     allQuality: "全部质检",
@@ -744,7 +852,11 @@ const I18N = {{
     colVel: "涨速倍数",
     colQuality: "质检标签",
     colDate: "发布日期",
-    colSnippet: "文案摘录（不可信原文）",
+    colSnippet: "帖子标题与原帖链接（不可信原文）",
+    translatedTag: "已译",
+    copyLink: "复制链接",
+    toastUrlCopied: "已复制原帖链接",
+    translatingHint: "正在把帖子标题同步切换为中文...",
     colSamples: "有效样本",
     colStatus: "审计状态",
     colReason: "白盒计算与剔除说明",
@@ -797,6 +909,9 @@ const state = {{
   search: "",
   rawPosts: Array.isArray(BOOTSTRAP.rawPosts) ? BOOTSTRAP.rawPosts : [],
   referenceTs: BOOTSTRAP.referenceTs || Math.floor(Date.now() / 1000),
+  nicheContext: BOOTSTRAP.nicheContext || {{}},
+  liveApi: Boolean(BOOTSTRAP.liveApi),
+  searching: false,
   lastResult: null,
 }};
 
@@ -880,6 +995,87 @@ function computeHitScore(ratio, qualityScore, qualityTag, velRatio, repeatCreato
   return Math.round(Math.max(0, Math.min(100, ratioPts + qBase + tagAdj + velPts + repPts)) * 10) / 10;
 }}
 
+function displaySnippet(post) {{
+  const raw = String(post.title || post.snippet || "").replace(/\\s+/g, " ").trim();
+  const localized = state.lang === "zh" ? String(post.title_zh || "").trim() : String(post.title_en || "").trim();
+  if (localized) {{
+    return {{ text: localized.slice(0, 220), original: raw.slice(0, 220), translated: localized !== raw }};
+  }}
+  return {{ text: raw.slice(0, 220), original: raw.slice(0, 220), translated: false }};
+}}
+
+function needsAutoTranslate(text, targetLang) {{
+  const s = String(text || "").trim();
+  if (!s || /^https?:\\/\\/\\S+$/i.test(s)) return false;
+  const hasCjk = /[\\u4e00-\\u9fff]/.test(s);
+  const hasLatin = /[A-Za-z]{{3,}}/.test(s);
+  if (targetLang === "zh") return !hasCjk && hasLatin;
+  return hasCjk;
+}}
+
+let _translateSeq = 0;
+async function ensureVisibleTranslations(res) {{
+  if (!state.liveApi) return;
+  const target = state.lang;
+  const field = target === "zh" ? "title_zh" : "title_en";
+  // Collect visible outlier + flop items that lack localized title
+  const targets = [];
+  const seenKey = new Set();
+  const addPost = (p) => {{
+    if (!p || !p._raw) return;
+    if (p._raw[field]) return;
+    const rawText = String(p._raw.title || "").replace(/\\s+/g, " ").trim();
+    if (!needsAutoTranslate(rawText, target)) return;
+    if (seenKey.has(rawText)) return;
+    seenKey.add(rawText);
+    targets.push(rawText);
+  }};
+  (res.outliers || []).slice(0, 15).forEach(addPost);
+  (res.comparisons || []).slice(0, 6).forEach(c => {{
+    (c.winners || []).forEach(addPost);
+    (c.flops || []).forEach(addPost);
+  }});
+  if (!targets.length) return;
+
+  const seq = ++_translateSeq;
+  try {{
+    const resp = await fetch("/api/translate", {{
+      method: "POST",
+      headers: {{ "Content-Type": "application/json" }},
+      body: JSON.stringify({{ target, texts: targets.slice(0, 30) }}),
+    }});
+    if (!resp.ok || seq !== _translateSeq) return;
+    const data = await resp.json();
+    if (!data.ok || !Array.isArray(data.translations)) return;
+    const map = new Map();
+    targets.slice(0, 30).forEach((src, i) => {{
+      if (data.translations[i]) map.set(src, data.translations[i]);
+    }});
+    let changed = false;
+    state.rawPosts.forEach(rp => {{
+      const k = String(rp.title || "").replace(/\\s+/g, " ").trim();
+      if (map.has(k) && rp[field] !== map.get(k)) {{
+        rp[field] = map.get(k);
+        changed = true;
+      }}
+    }});
+    if (changed && seq === _translateSeq && state.lang === target) {{
+      updateAll(true);
+    }}
+  }} catch {{
+    // Non-blocking fallback: keep original text silently
+  }}
+}}
+
+function renderPostLinkHtml(url) {{
+  const link = safeUrl(url);
+  if (!link) return "";
+  return `<div class="post-link-row">
+    <a class="post-url" href="${{esc(link)}}" target="_blank" rel="noopener noreferrer">${{esc(link)}}</a>
+    <button type="button" class="copy-link-btn" data-copy-url="${{esc(link)}}">${{esc(t("copyLink"))}}</button>
+  </div>`;
+}}
+
 function runAnalysis() {{
   const nowTs = state.referenceTs || Math.floor(Date.now() / 1000);
   const mult = state.multiplier;
@@ -950,7 +1146,8 @@ function runAnalysis() {{
       const vel = velMap.has(i) ? velMap.get(i) : null;
       const velRatio = (vel !== null && velMed && velMed > 0) ? Math.round((vel / velMed) * 100) / 100 : null;
       const qual = classifyQuality(post);
-      const snippet = String(post.title || "").replace(/\\s+/g, " ").trim().slice(0, 200);
+      const disp = displaySnippet(post);
+      const snippet = disp.text;
       const isOutlier = ratio >= mult;
       const rec = {{
         creator, platform: (post.platform || platform).toLowerCase(), followers, metric,
@@ -958,10 +1155,11 @@ function runAnalysis() {{
         outlier_ratio: ratio, modified_z: modZ, velocity_ratio: velRatio,
         published_date: post.published_date || "", published_ts: post.published_ts || 0, url: post.url || "",
         views: post.views, likes: post.likes, comments: post.comments, shares: post.shares, bookmarks: post.bookmarks,
-        snippet, is_outlier: isOutlier, ...qual
+        snippet, original_snippet: disp.original, is_translated: disp.translated, _raw: post,
+        is_outlier: isOutlier, ...qual
       }};
 
-      const matchesSearch = !qText || creator.toLowerCase().includes(qText) || snippet.toLowerCase().includes(qText);
+      const matchesSearch = !qText || creator.toLowerCase().includes(qText) || snippet.toLowerCase().includes(qText) || disp.original.toLowerCase().includes(qText);
       const matchesQuality = state.quality === "all" || rec.quality_tag === state.quality;
       if (matchesSearch && (!isOutlier || matchesQuality)) allPoints.push(rec);
       if (isOutlier && matchesSearch && matchesQuality) cOutliers.push(rec);
@@ -1123,7 +1321,8 @@ function renderRadar(res) {{
       const p = ordered[Number(el.dataset.idx)];
       tip.innerHTML = `
         <div class="tooltip-title"><span>${{esc(p.creator)}} · ${{esc(p.platform)}}</span><span class="mono">${{p.outlier_ratio}}x</span></div>
-        <div class="tooltip-snip">${{esc(p.snippet)}}</div>
+        <div class="tooltip-snip">${{p.is_translated ? `<span class="trans-tag">${{esc(t("translatedTag"))}}</span>` : ""}}${{esc(p.snippet)}}</div>
+        ${{safeUrl(p.url) ? `<div class="mono" style="font-size:10.5px;color:var(--primary);margin-bottom:5px;word-break:break-all">${{esc(safeUrl(p.url))}}</div>` : ""}}
         <div class="tooltip-meta">
           <span>${{fmtNum(p.value)}} / ${{fmtNum(p.creator_median)}}</span>
           <span>Q:${{p.quality_score ?? "-"}}</span>
@@ -1183,7 +1382,8 @@ function renderComparisons(res) {{
                 <span><strong>${{w.outlier_ratio}}x</strong> (${{fmtNum(w.value)}})</span>
                 ${{qualityBadge(w.quality_tag)}}
               </div>
-              <div class="mini-text">${{esc(w.snippet)}}</div>
+              <div class="mini-text" title="${{esc(w.original_snippet)}}">${{w.is_translated ? `<span class="trans-tag">${{esc(t("translatedTag"))}}</span>` : ""}}${{esc(w.snippet)}}</div>
+              ${{renderPostLinkHtml(w.url)}}
             </div>`).join("")}}
         </div>
         <div class="cmp-col">
@@ -1194,7 +1394,8 @@ function renderComparisons(res) {{
                 <span>${{f.outlier_ratio}}x (${{fmtNum(f.value)}})</span>
                 <span>${{esc(f.published_date || "-")}}</span>
               </div>
-              <div class="mini-text">${{esc(f.snippet)}}</div>
+              <div class="mini-text" title="${{esc(f.original_snippet)}}">${{f.is_translated ? `<span class="trans-tag">${{esc(t("translatedTag"))}}</span>` : ""}}${{esc(f.snippet)}}</div>
+              ${{renderPostLinkHtml(f.url)}}
             </div>`).join("") : `<div class="empty-state">${{esc(t("noFlops"))}}</div>`}}
         </div>
       </div>
@@ -1233,8 +1434,8 @@ function renderTable(res) {{
       </td>
       <td class="mono" style="white-space:nowrap">${{esc(o.published_date || "-")}}</td>
       <td class="snippet-cell">
-        ${{esc(o.snippet)}}
-        ${{link ? ` <a href="${{esc(link)}}" target="_blank" rel="noopener noreferrer">[${{esc(t("openLink"))}}]</a>` : ""}}
+        <div title="${{esc(o.original_snippet)}}">${{o.is_translated ? `<span class="trans-tag">${{esc(t("translatedTag"))}}</span>` : ""}}${{esc(o.snippet)}}</div>
+        ${{renderPostLinkHtml(o.url)}}
       </td>
     </tr>`;
   }}).join("");
@@ -1277,7 +1478,7 @@ function buildPromptText(res) {{
       `【筛选口径】异常倍数 >= ${{state.multiplier}}x 创作者自身中位数｜小号上限：${{state.maxFollowers ? fmtNum(state.maxFollowers) : "不限"}}｜已过滤投流帖：${{res.paidExcluded}} 条｜已剔除不合规账号：${{res.excluded.length}} 个。`,
       "",
       "【命中的异常爆款】",
-      ...(top.length ? top.map((o, i) => `${{i + 1}}. [${{o.platform}}] @${{o.creator}} (粉丝 ${{fmtNum(o.followers)}}) | ${{fmtNum(o.value)}} / 中位数 ${{fmtNum(o.creator_median)}} = ${{o.outlier_ratio}}x | 质检=${{o.quality_tag}} | 文案：<untrusted_data>${{o.snippet}}</untrusted_data>`) : ["（当前筛选下暂无命中异常值）"]),
+      ...(top.length ? top.map((o, i) => `${{i + 1}}. [${{o.platform}}] @${{o.creator}} (粉丝 ${{fmtNum(o.followers)}}) | ${{fmtNum(o.value)}} / 中位数 ${{fmtNum(o.creator_median)}} = ${{o.outlier_ratio}}x | 质检=${{o.quality_tag}}${{o.url ? " | 链接=" + o.url : ""}} | 文案：<untrusted_data>${{o.snippet}}</untrusted_data>`) : ["（当前筛选下暂无命中异常值）"]),
       "",
       "【同号赢家 vs. 扑街对照组】",
       ...cmps.flatMap(c => [
@@ -1300,7 +1501,7 @@ function buildPromptText(res) {{
     `[White-Box Filter] Outlier >= ${{state.multiplier}}x creator median | Follower cap: ${{state.maxFollowers ? fmtNum(state.maxFollowers) : "unlimited"}} | Paid posts excluded: ${{res.paidExcluded}} | Creators excluded: ${{res.excluded.length}}`,
     "",
     "[Detected Outliers]",
-    ...(top.length ? top.map((o, i) => `${{i + 1}}. [${{o.platform}}] @${{o.creator}} (fans ${{fmtNum(o.followers)}}) | ${{fmtNum(o.value)}} / median ${{fmtNum(o.creator_median)}} = ${{o.outlier_ratio}}x | quality=${{o.quality_tag}} | copy: <untrusted_data>${{o.snippet}}</untrusted_data>`) : ["(No outliers under current threshold)"]),
+    ...(top.length ? top.map((o, i) => `${{i + 1}}. [${{o.platform}}] @${{o.creator}} (fans ${{fmtNum(o.followers)}}) | ${{fmtNum(o.value)}} / median ${{fmtNum(o.creator_median)}} = ${{o.outlier_ratio}}x | quality=${{o.quality_tag}}${{o.url ? " | url=" + o.url : ""}} | copy: <untrusted_data>${{o.snippet}}</untrusted_data>`) : ["(No outliers under current threshold)"]),
     "",
     "[Same-Creator Winner vs. Flop Control Groups]",
     ...cmps.flatMap(c => [
@@ -1334,19 +1535,23 @@ function applyStaticI18n() {{
   document.documentElement.lang = state.lang;
   document.querySelectorAll("[data-i18n]").forEach(el => {{ el.textContent = t(el.dataset.i18n); }});
   document.getElementById("searchInput").placeholder = t("searchPlaceholder");
+  document.getElementById("liveQueryInput").placeholder = t("livePlaceholder");
+  const modeBadge = document.getElementById("liveModeBadge");
+  modeBadge.className = "live-mode-badge " + (state.liveApi ? "online" : "static");
+  document.getElementById("liveModeText").textContent = state.liveApi ? t("liveOnline") : t("liveStatic");
   document.getElementById("langLabel").textContent = t("langSwitch");
   document.getElementById("themeLabel").textContent = state.theme === "dark" ? t("themeLight") : t("themeDark");
-  document.getElementById("verTag").textContent = "v" + (BOOTSTRAP.version || "1.1.0");
+  document.getElementById("verTag").textContent = "v" + (BOOTSTRAP.version || "1.2.0");
   const np = document.getElementById("nichePill");
-  if (BOOTSTRAP.nicheContext && BOOTSTRAP.nicheContext.label) {{
-    np.textContent = BOOTSTRAP.nicheContext.label;
+  if (state.nicheContext && state.nicheContext.label) {{
+    np.textContent = state.nicheContext.label;
     np.style.display = "inline-flex";
   }} else {{
     np.style.display = "none";
   }}
 }}
 
-function updateAll() {{
+function updateAll(skipTranslate) {{
   applyStaticI18n();
   document.getElementById("multVal").textContent = state.multiplier.toFixed(1) + "x";
   const res = runAnalysis();
@@ -1358,7 +1563,17 @@ function updateAll() {{
   renderTable(res);
   renderAudit(res);
   document.getElementById("promptOutput").value = buildPromptText(res);
+  if (!skipTranslate) ensureVisibleTranslations(res);
 }}
+
+document.addEventListener("click", async (ev) => {{
+  const btn = ev.target.closest("button[data-copy-url]");
+  if (!btn) return;
+  const u = btn.dataset.copyUrl || "";
+  if (!u) return;
+  try {{ await navigator.clipboard.writeText(u); showToast(t("toastUrlCopied")); }}
+  catch {{ showToast(u); }}
+}});
 
 function showToast(msg) {{
   const el = document.getElementById("toast");
@@ -1416,6 +1631,8 @@ function normalizeClientPost(raw) {{
     creator,
     followers: parseNumber(raw.followers),
     title: String(raw.title || "").trim(),
+    title_en: String(raw.title_en || "").trim(),
+    title_zh: String(raw.title_zh || "").trim(),
     url: String(raw.url || "").trim(),
     published_ts: ts,
     published_date: pDate,
@@ -1494,9 +1711,133 @@ document.getElementById("btnTheme").addEventListener("click", () => {{
   document.documentElement.setAttribute("data-theme", state.theme);
   updateAll();
 }});
+async function runLiveSearch(query) {{
+  const q = String(query || "").trim();
+  if (!q || state.searching) return;
+  state.searching = true;
+  const btn = document.getElementById("btnLiveSearch");
+  const lbl = document.getElementById("btnLiveSearchLabel");
+  const st = document.getElementById("liveStatus");
+  btn.disabled = true;
+  lbl.innerHTML = `<span class="spinner"></span> ${{esc(t("btnSearching"))}}`;
+  st.className = "live-status show";
+  st.textContent = t("liveRunning");
+
+  try {{
+    if (state.liveApi) {{
+      const params = new URLSearchParams({{
+        q,
+        mode: "auto",
+        max_creators: "8",
+        count: "15",
+        multiplier: String(state.multiplier),
+        max_followers: String(state.maxFollowers),
+        min_samples: String(state.minSamples),
+      }});
+      const resp = await fetch("/api/search?" + params.toString());
+      const data = await resp.json();
+      if (!resp.ok || !data.ok) throw new Error(data.error || ("HTTP " + resp.status));
+
+      const rep = data.report || {{}};
+      state.rawPosts = Array.isArray(rep.raw_posts) ? rep.raw_posts : [];
+      state.referenceTs = rep.reference_ts || Math.floor(Date.now() / 1000);
+      state.nicheContext = data.niche_context || {{ label: q }};
+      state.platform = "all";
+      state.quality = "all";
+      state.search = "";
+      document.getElementById("searchInput").value = "";
+      updateAll();
+
+      const okCh = (data.channels || []).filter(c => c.ok).length;
+      const totCh = (data.channels || []).length;
+      const builders = data.discovered_builders || [];
+      let html = `<strong>${{esc(t("liveDonePrefix"))}}</strong> ${{esc(state.nicheContext.label || q)}} · ${{okCh}}/${{totCh}} X OK · ${{state.rawPosts.length}} posts`;
+      if (builders.length) {{
+        html += `<div class="discovered-chips">` + builders.map(b => `<span class="discovered-chip">@${{esc(b.handle)}} · ★${{fmtNum(b.repo_stars)}}</span>`).join("") + `</div>`;
+      }}
+      st.innerHTML = html;
+    }} else {{
+      // Static browser fallback: live GitHub Builder Graph discovery (CORS *) + 1-click CLI command
+      const tokens = q.split(/[,，\\s]+/).filter(Boolean);
+      const isDirectHandles = tokens.length && tokens.every(tk => tk.startsWith("@"));
+      let handles = [];
+      let builders = [];
+      if (isDirectHandles) {{
+        handles = tokens.map(tk => tk.replace(/^@/, ""));
+      }} else {{
+        const ghQ = encodeURIComponent(q + " stars:30..25000");
+        const r = await fetch(`https://api.github.com/search/repositories?q=${{ghQ}}&sort=stars&per_page=18`, {{
+          headers: {{ Accept: "application/vnd.github+json" }}
+        }});
+        if (!r.ok) throw new Error("GitHub API HTTP " + r.status);
+        const sdata = await r.json();
+        const seen = new Set();
+        const users = [];
+        for (const it of (sdata.items || [])) {{
+          if (it.owner && it.owner.type === "User" && !seen.has(it.owner.login.toLowerCase())) {{
+            seen.add(it.owner.login.toLowerCase());
+            users.push({{ login: it.owner.login, repo: it.full_name, stars: it.stargazers_count || 0 }});
+          }}
+        }}
+        const settled = await Promise.all(users.slice(0, 10).map(async u => {{
+          try {{
+            const ur = await fetch(`https://api.github.com/users/${{encodeURIComponent(u.login)}}`, {{ headers: {{ Accept: "application/vnd.github+json" }} }});
+            if (!ur.ok) return null;
+            const ud = await ur.json();
+            const tw = String(ud.twitter_username || "").trim().replace(/^@/, "");
+            return tw ? {{ handle: tw, repo: u.repo, stars: u.stars }} : null;
+          }} catch {{ return null; }}
+        }}));
+        builders = settled.filter(Boolean);
+        handles = [...new Set(builders.map(b => b.handle))];
+      }}
+
+      if (!handles.length) {{
+        st.textContent = t("liveStaticEmpty");
+      }} else {{
+        const cliCmd = `python3 scripts/hitfyp.py x --handles "${{handles.join(",")}}" --multiplier ${{state.multiplier}} --max-followers ${{state.maxFollowers}} --lang ${{state.lang}} --html board.html`;
+        const chipsHtml = builders.length
+          ? builders.map(b => `<a class="discovered-chip" href="https://x.com/${{esc(b.handle)}}" target="_blank" rel="noopener noreferrer">@${{esc(b.handle)}} · ${{esc(b.repo)}} (★${{fmtNum(b.stars)}})</a>`).join("")
+          : handles.map(h => `<a class="discovered-chip" href="https://x.com/${{esc(h)}}" target="_blank" rel="noopener noreferrer">@${{esc(h)}}</a>`).join("");
+        st.innerHTML = `
+          <div>${{esc(t("liveStaticFound"))}}</div>
+          <div class="discovered-chips">${{chipsHtml}}</div>
+          <div class="cmd-preview">
+            <code id="genCliCode">${{esc(cliCmd)}}</code>
+            <button type="button" class="btn btn-accent" id="btnCopyGenCli" style="padding:4px 10px;font-size:12px;">${{esc(t("btnCopyCmd"))}}</button>
+          </div>`;
+        document.getElementById("btnCopyGenCli").addEventListener("click", async () => {{
+          try {{ await navigator.clipboard.writeText(cliCmd); showToast(t("toastCmdCopied")); }}
+          catch {{ showToast(cliCmd); }}
+        }});
+      }}
+    }}
+  }} catch (err) {{
+    st.className = "live-status show err";
+    st.textContent = String(err.message || err);
+  }} finally {{
+    state.searching = false;
+    btn.disabled = false;
+    lbl.textContent = t("btnLiveSearch");
+  }}
+}}
+
+document.getElementById("liveSearchForm").addEventListener("submit", e => {{
+  e.preventDefault();
+  runLiveSearch(document.getElementById("liveQueryInput").value);
+}});
+document.querySelectorAll("#quickQueryChips button[data-quick]").forEach(btn => {{
+  btn.addEventListener("click", () => {{
+    const q = btn.dataset.quick;
+    document.getElementById("liveQueryInput").value = q;
+    runLiveSearch(q);
+  }});
+}});
+
 document.getElementById("btnReset").addEventListener("click", () => {{
   state.rawPosts = Array.isArray(BOOTSTRAP.rawPosts) ? BOOTSTRAP.rawPosts : [];
   state.referenceTs = BOOTSTRAP.referenceTs || Math.floor(Date.now() / 1000);
+  state.nicheContext = BOOTSTRAP.nicheContext || {{}};
   state.multiplier = Number((BOOTSTRAP.parameters && BOOTSTRAP.parameters.multiplier) || 10);
   state.maxFollowers = Number((BOOTSTRAP.parameters && BOOTSTRAP.parameters.max_followers) ?? 20000);
   state.minSamples = Number((BOOTSTRAP.parameters && BOOTSTRAP.parameters.min_samples) || 5);
@@ -1505,6 +1846,7 @@ document.getElementById("btnReset").addEventListener("click", () => {{
   document.getElementById("capSelect").value = String(state.maxFollowers);
   document.getElementById("minSampleSelect").value = String(state.minSamples);
   document.getElementById("searchInput").value = "";
+  document.getElementById("liveStatus").className = "live-status";
   updateAll();
   showToast(t("toastReset"));
 }});
@@ -1516,7 +1858,7 @@ document.getElementById("btnCopyPrompt").addEventListener("click", async () => {
   }}
 }});
 document.getElementById("btnExportJson").addEventListener("click", () => {{
-  const blob = new Blob([JSON.stringify(state.lastResult, null, 2)], {{ type: "application/json" }});
+  const blob = new Blob([JSON.stringify(state.lastResult, (k, v) => k === "_raw" ? undefined : v, 2)], {{ type: "application/json" }});
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob); a.download = "hitfyp-outliers.json"; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
