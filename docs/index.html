@@ -107,13 +107,13 @@
   .btn-ghost { border-color: transparent; background: transparent; color: var(--text-muted); }
   .btn-ghost:hover { background: var(--surface-2); color: var(--text); }
 
-  .container { max-width: 1380px; margin: 0 auto; padding: 18px 20px 56px; }
+  .container { max-width: 1380px; margin: 0 auto; padding: 12px 18px 48px; }
 
   /* Dropzone / Control Strip */
   .controls-card {
     background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
-    padding: 14px 16px; box-shadow: var(--shadow-sm); margin-bottom: 16px;
-    display: flex; flex-direction: column; gap: 12px;
+    padding: 10px 14px; box-shadow: var(--shadow-sm); margin-bottom: 12px;
+    display: flex; flex-direction: column; gap: 8px;
   }
   .controls-card.drag-over { border: 2px dashed var(--primary); background: var(--primary-soft); }
   .controls-row { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 20px; }
@@ -141,15 +141,15 @@
 
   /* KPI Strip */
   .kpi-grid {
-    display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px;
+    display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px;
   }
   .kpi-card {
     background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
-    padding: 14px 16px; box-shadow: var(--shadow-sm); display: flex; flex-direction: column; gap: 4px;
+    padding: 10px 14px; box-shadow: var(--shadow-sm); display: flex; flex-direction: column; gap: 2px;
   }
-  .kpi-head { display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 600; color: var(--text-muted); }
-  .kpi-val { font-family: var(--font-mono); font-size: 26px; font-weight: 700; color: var(--text-heading); letter-spacing: -0.02em; }
-  .kpi-sub { font-size: 12px; color: var(--text-subtle); }
+  .kpi-head { display: flex; align-items: center; justify-content: space-between; font-size: 11.5px; font-weight: 600; color: var(--text-muted); }
+  .kpi-val { font-family: var(--font-mono); font-size: 22px; font-weight: 700; color: var(--text-heading); letter-spacing: -0.02em; line-height: 1.25; }
+  .kpi-sub { font-size: 11.5px; color: var(--text-subtle); }
   .kpi-card.kpi-gold { border-left: 3px solid var(--gold); }
   .kpi-card.kpi-accent { border-left: 3px solid var(--accent); }
   .kpi-card.kpi-primary { border-left: 3px solid var(--primary); }
@@ -451,45 +451,39 @@
 
   <main class="container">
     <!-- Live Niche / Handle Search Bar -->
-    <section class="live-search-card">
+    <section class="live-search-card" style="padding:10px 14px;margin-bottom:10px;gap:8px;">
       <div class="live-search-row">
         <span class="live-mode-badge" id="liveModeBadge"><span class="live-dot"></span><span id="liveModeText"></span></span>
         <form id="liveSearchForm" style="display:flex;flex:1;min-width:260px;gap:8px;flex-wrap:wrap;align-items:center;">
-          <input id="liveQueryInput" class="live-input" type="text" autocomplete="off" />
+          <input id="liveQueryInput" class="live-input" style="padding:7px 11px;font-size:13.5px;" type="text" autocomplete="off" />
           <button type="submit" class="btn btn-primary" id="btnLiveSearch">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
             <span id="btnLiveSearchLabel" data-i18n="btnLiveSearch"></span>
           </button>
         </form>
       </div>
-      <div class="chip-row" id="quickQueryChips">
-        <span class="control-label" data-i18n="quickTryLbl"></span>
-        <button type="button" class="chip" data-quick="ai-agents">ai-agents</button>
-        <button type="button" class="chip" data-quick="claude-code">claude-code</button>
-        <button type="button" class="chip" data-quick="mcp-server">mcp-server</button>
-        <button type="button" class="chip" data-quick="design-system">design-system</button>
-        <button type="button" class="chip" data-quick="@ethanplusai, @densancar">@ethanplusai, @densancar</button>
-      </div>
-      <div class="live-status" id="liveStatus"></div>
-    </section>
-
-    <!-- Douyin & Chinese Hot Topics Helper Strip -->
-    <section class="hot-card">
-      <div class="hot-head">
-        <div class="hot-title">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
-          <span data-i18n="hotTitle"></span>
-          <span class="badge b-warn" data-i18n="hotSourceBadge"></span>
+      <div class="chip-row" id="quickQueryChips" style="justify-content:space-between;">
+        <div class="chip-row">
+          <span class="control-label" data-i18n="quickTryLbl"></span>
+          <button type="button" class="chip" data-quick="ai-agents">ai-agents</button>
+          <button type="button" class="chip" data-quick="claude-code">claude-code</button>
+          <button type="button" class="chip" data-quick="mcp-server">mcp-server</button>
+          <button type="button" class="chip" data-quick="design-system">design-system</button>
+          <button type="button" class="chip" data-quick="@ethanplusai, @densancar">@ethanplusai, @densancar</button>
         </div>
         <div class="chip-row" id="hotPlatformChips">
+          <span class="control-label" data-i18n="hotTitleShort"></span>
           <button type="button" class="chip" data-hot="douyin" data-i18n="hotDouyin"></button>
           <button type="button" class="chip" data-hot="weibo" data-i18n="hotWeibo"></button>
           <button type="button" class="chip" data-hot="zhihu" data-i18n="hotZhihu"></button>
           <button type="button" class="chip" data-hot="bilibili-hot-search" data-i18n="hotBili"></button>
         </div>
       </div>
-      <div class="hot-list" id="hotList"></div>
-      <div class="hot-note" id="hotNote" data-i18n="hotNote"></div>
+      <div class="live-status" id="liveStatus"></div>
+      <div id="hotDrawer" style="display:none;border-top:1px solid var(--border);padding-top:8px;">
+        <div class="hot-list" id="hotList"></div>
+        <div class="hot-note" id="hotNote" style="margin-top:6px;" data-i18n="hotNote"></div>
+      </div>
     </section>
 
     <!-- Interactive White-Box Filter & Dropzone Bar -->
@@ -550,8 +544,45 @@
     <!-- KPI Strip -->
     <section class="kpi-grid" id="kpiGrid"></section>
 
+    <!-- Primary Outliers Leaderboard (ABOVE THE FOLD!) -->
+    <section class="panel" id="sectionLeaderboard" style="margin-bottom:14px;">
+      <div class="panel-header">
+        <div>
+          <div class="panel-title">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg>
+            <span data-i18n="tableTitle"></span>
+          </div>
+          <div class="panel-sub" data-i18n="tableSub"></div>
+        </div>
+        <button type="button" class="btn" id="btnExportJson">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span data-i18n="btnExport"></span>
+        </button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th data-i18n="colRank"></th>
+              <th class="num" data-i18n="colHitScore"></th>
+              <th data-i18n="colCreator"></th>
+              <th data-i18n="colPlatform"></th>
+              <th class="num" data-i18n="colFans"></th>
+              <th class="num" data-i18n="colValMed"></th>
+              <th class="num" data-i18n="colRatio"></th>
+              <th class="num" data-i18n="colVel"></th>
+              <th data-i18n="colQuality"></th>
+              <th data-i18n="colDate"></th>
+              <th data-i18n="colSnippet"></th>
+            </tr>
+          </thead>
+          <tbody id="outlierTbody"></tbody>
+        </table>
+      </div>
+    </section>
+
     <!-- Radar Chart + 7-Step Prompt Workbench -->
-    <section class="split-grid">
+    <section class="split-grid" id="sectionRadar">
       <div class="panel">
         <div class="panel-header">
           <div>
@@ -592,7 +623,7 @@
     </section>
 
     <!-- Winner vs Flop Same-Creator Comparison -->
-    <section class="panel" style="margin-bottom:16px;">
+    <section class="panel" id="sectionCmp" style="margin-bottom:14px;">
       <div class="panel-header">
         <div>
           <div class="panel-title">
@@ -604,43 +635,6 @@
       </div>
       <div class="panel-body">
         <div class="cmp-grid" id="cmpGrid"></div>
-      </div>
-    </section>
-
-    <!-- Primary Outliers Table -->
-    <section class="panel">
-      <div class="panel-header">
-        <div>
-          <div class="panel-title">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg>
-            <span data-i18n="tableTitle"></span>
-          </div>
-          <div class="panel-sub" data-i18n="tableSub"></div>
-        </div>
-        <button type="button" class="btn" id="btnExportJson">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-          <span data-i18n="btnExport"></span>
-        </button>
-      </div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th data-i18n="colRank"></th>
-              <th class="num" data-i18n="colHitScore"></th>
-              <th data-i18n="colCreator"></th>
-              <th data-i18n="colPlatform"></th>
-              <th class="num" data-i18n="colFans"></th>
-              <th class="num" data-i18n="colValMed"></th>
-              <th class="num" data-i18n="colRatio"></th>
-              <th class="num" data-i18n="colVel"></th>
-              <th data-i18n="colQuality"></th>
-              <th data-i18n="colDate"></th>
-              <th data-i18n="colSnippet"></th>
-            </tr>
-          </thead>
-          <tbody id="outlierTbody"></tbody>
-        </table>
       </div>
     </section>
 
@@ -732,6 +726,7 @@ const I18N = {
     btnPaste: "Paste Table",
     btnSample: "Sample CSV",
     hotTitle: "Douyin & CN Hot Topics (Topic Inspiration)",
+    hotTitleShort: "Hot Topics:",
     hotSourceBadge: "newsnow public API",
     hotDouyin: "Douyin Hot",
     hotWeibo: "Weibo Hot",
@@ -862,6 +857,7 @@ const I18N = {
     btnPaste: "粘贴表格",
     btnSample: "下载样例表",
     hotTitle: "抖音 / 中文热榜（辅助选题词）",
+    hotTitleShort: "实时热榜：",
     hotSourceBadge: "newsnow 公开接口",
     hotDouyin: "抖音热榜",
     hotWeibo: "微博热搜",
@@ -1703,8 +1699,18 @@ function renderSources() {
 
 async function loadHotTopics(platform) {
   const pid = platform || "douyin";
+  const drawer = document.getElementById("hotDrawer");
   const listEl = document.getElementById("hotList");
   const noteEl = document.getElementById("hotNote");
+  const btnAlreadyActive = drawer.style.display !== "none" && drawer.dataset.active === pid;
+  if (btnAlreadyActive) {
+    drawer.style.display = "none";
+    drawer.dataset.active = "";
+    document.querySelectorAll("#hotPlatformChips button[data-hot]").forEach(b => b.classList.remove("active"));
+    return;
+  }
+  drawer.style.display = "block";
+  drawer.dataset.active = pid;
   document.querySelectorAll("#hotPlatformChips button[data-hot]").forEach(b => {
     b.classList.toggle("active", b.dataset.hot === pid);
   });
