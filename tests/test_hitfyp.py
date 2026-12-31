@@ -272,6 +272,19 @@ class TestLocalWorkbenchServer(unittest.TestCase):
         self.assertEqual(len(parsed), 1)
         self.assertIn("How to Build a Viral Outlier Radar", parsed[0]["title"])
 
+    def test_hot_list_validation_and_dashboard_features(self) -> None:
+        bad = hitfyp.fetch_hot_list("nonexistent_platform")
+        self.assertFalse(bad["ok"])
+        self.assertIn("Unsupported hot platform", bad["error"])
+
+        posts, ref_ts = hitfyp.build_demo_posts()
+        report = hitfyp.analyze_outliers(posts, multiplier=10.0, min_samples=5, max_followers=20000, reference_ts=ref_ts)
+        html = render_dashboard.render_html_dashboard(report, default_lang="zh")
+        self.assertIn("hotPlatformChips", html)
+        self.assertIn("pasteModal", html)
+        self.assertIn("sourcesTbody", html)
+        self.assertIn("newsnow.busiyi.world", html)
+
 
 if __name__ == "__main__":
     unittest.main()

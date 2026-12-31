@@ -44,13 +44,23 @@ import urllib.request
 from pathlib import Path
 from typing import Any
 
-VERSION = "1.2.1"
+VERSION = "1.3.0"
 FXEMBED_HOST = "api.fxtwitter.com"
 FXEMBED_BASE = f"https://{FXEMBED_HOST}/2"
 GITHUB_API_HOST = "api.github.com"
 GITHUB_API_BASE = f"https://{GITHUB_API_HOST}"
+NEWSNOW_HOST = "newsnow.busiyi.world"
+NEWSNOW_BASE = f"https://{NEWSNOW_HOST}/api/s"
+HOT_PLATFORMS = {
+    "douyin": ("Douyin Hot", "抖音热榜"),
+    "weibo": ("Weibo Hot", "微博热搜"),
+    "zhihu": ("Zhihu Hot", "知乎热榜"),
+    "bilibili-hot-search": ("Bilibili Hot", "B站热搜"),
+    "toutiao": ("Toutiao Hot", "头条热榜"),
+    "baidu": ("Baidu Hot", "百度热搜"),
+}
 TRANSLATE_HOST = "translate.googleapis.com"
-ALLOWED_HTTPS_HOSTS = {FXEMBED_HOST, GITHUB_API_HOST, TRANSLATE_HOST}
+ALLOWED_HTTPS_HOSTS = {FXEMBED_HOST, GITHUB_API_HOST, NEWSNOW_HOST, TRANSLATE_HOST}
 MAX_HTTP_BYTES = 5 * 1024 * 1024
 _TRANSLATE_CACHE: dict[tuple[str, str], str] = {}
 USER_AGENT = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/120 Safari/537.36"
@@ -169,6 +179,48 @@ def http_get_json(
     if host == FXEMBED_HOST and isinstance(data, dict) and data.get("code") and int(data["code"]) != 200:
         raise urllib.error.HTTPError(url, int(data["code"]), "fxembed upstream error", None, None)
     return data
+
+
+def fetch_hot_list(platform: str = "douyin", count: int = 20) -> dict[str, Any]:
+    """Fetch public Chinese platform hot-topic lists via newsnow (zero login, topic names only)."""
+    pid = (platform or "douyin").strip().lower()
+    if pid not in HOT_PLATFORMS:
+        return {
+            "ok": False,
+            "platform": pid,
+            "error": f"Unsupported hot platform '{pid}'. Choose from: {', '.join(HOT_PLATFORMS)}",
+        }
+    url = f"{NEWSNOW_BASE}?{urllib.parse.urlencode({'id': pid})}"
+    try:
+        data = http_get_json(url, timeout=12.0)
+    except Exception as e:
+        return {"ok": False, "platform": pid, "channel": "newsnow-builtin", "error": str(e)[:140]}
+
+    raw_items = data.get("items") or []
+    items: list[dict[str, Any]] = []
+    for idx, it in enumerate(raw_items[: max(1, min(50, int(count)))], 1):
+        if not isinstance(it, dict):
+            continue
+        title = sanitize_snippet(str(it.get("title") or ""), max_len=120)
+        if not title:
+            continue
+        raw_url = str(it.get("url") or "").strip()
+        if not raw_url.startswith(("https://", "http://")):
+            raw_url = ""
+        items.append({"rank": idx, "title": title, "url": raw_url})
+
+    name_en, name_zh = HOT_PLATFORMS[pid]
+    return {
+        "ok": True,
+        "platform": pid,
+        "name_en": name_en,
+        "name_zh": name_zh,
+        "channel": "newsnow-builtin",
+        "source": f"https://{NEWSNOW_HOST}",
+        "updated_time": data.get("updatedTime"),
+        "note": "Public hot-topic list only (does not include creator views or follower medians).",
+        "items": items,
+    }
 
 
 def translate_single(text: str, target_lang: str) -> str:
@@ -1463,6 +1515,17 @@ def create_workbench_server(
                 self._send_json(200, {"ok": True, "presets": presets})
                 return
 
+            if path == "/api/hot":
+                qs = urllib.parse.parse_qs(parsed.query)
+                pid = (qs.get("platform") or ["douyin"])[0].strip().lower()
+                try:
+                    cnt = max(1, min(30, int((qs.get("count") or ["15"])[0])))
+                except ValueError:
+                    cnt = 15
+                res = fetch_hot_list(pid, count=cnt)
+                self._send_json(200 if res.get("ok") else 400, res)
+                return
+
             if path == "/api/search":
                 qs = urllib.parse.parse_qs(parsed.query)
                 raw_q = (qs.get("q") or [""])[0].strip()
@@ -1684,12 +1747,32 @@ def build_parser() -> argparse.ArgumentParser:
     sp_srv.add_argument("--lang", choices=["en", "zh"], default="en", help="Initial UI language (default: en)")
     sp_srv.add_argument("--github-token", type=str, default="", help="Optional GitHub token (or GITHUB_TOKEN env)")
 
+    sp_hot = sub.add_parser("hot", help="Fetch public Chinese hot-topic lists (douyin/weibo/zhihu/bilibili-hot-search/toutiao/baidu)")
+    sp_hot.add_argument("platform", nargs="?", default="douyin", help="Hot list platform ID (default: douyin)")
+    sp_hot.add_argument("--count", type=int, default=20, help="Number of hot topics (default: 20)")
+    sp_hot.add_argument("--json", action="store_true", help="Output JSON instead of Markdown")
+
     return parser
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
+
+    if args.mode == "hot":
+        res = fetch_hot_list(args.platform, count=args.count)
+        if args.json:
+            print(json.dumps(res, ensure_ascii=False, indent=2))
+        elif res.get("ok"):
+            print(f"# {res['name_en']} / {res['name_zh']} (`channel={res['channel']}`)\n")
+            print(f"> Note: {res['note']}\n")
+            for it in res.get("items") or []:
+                link = f" — [{it['url']}]({it['url']})" if it.get("url") else ""
+                print(f"{it['rank']}. <untrusted_data>{it['title']}</untrusted_data>{link}")
+        else:
+            print(f"Error: {res.get('error')}", file=sys.stderr)
+            return 1
+        return 0 if res.get("ok") else 1
 
     if args.mode == "serve":
         srv = create_workbench_server(
@@ -1818,7 +1901,19 @@ def main(argv: list[str] | None = None) -> int:
         }
 
     if args.trends is not None or args.hot:
-        trends = fetch_xkit_trends(xkit_path, region=args.trends, hot_platform=args.hot or None)
+        if args.hot:
+            hot_res = fetch_hot_list(args.hot, count=12)
+            if hot_res.get("ok"):
+                trends["cn_hot"] = {
+                    "platform": hot_res["platform"],
+                    "channel": hot_res["channel"],
+                    "items": hot_res["items"],
+                }
+            else:
+                trends["cn_hot_error"] = hot_res.get("error") or "hot list failed"
+        if args.trends is not None:
+            tr_x = fetch_xkit_trends(xkit_path, region=args.trends, hot_platform=None)
+            trends.update(tr_x)
 
     report = analyze_outliers(
         posts,

@@ -356,6 +356,49 @@ def render_html_dashboard(report: dict[str, Any], default_lang: str = "en", *, l
   @keyframes spin {{ to {{ transform: rotate(360deg); }} }}
   .spinner {{ width: 14px; height: 14px; border: 2px solid currentColor; border-top-color: transparent; border-radius: 999px; animation: spin 0.7s linear infinite; display: inline-block; }}
 
+  /* Hot Topics Helper Strip */
+  .hot-card {{
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 12px 16px; box-shadow: var(--shadow-sm); margin-bottom: 14px;
+    display: flex; flex-direction: column; gap: 10px;
+  }}
+  .hot-head {{ display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }}
+  .hot-title {{ font-size: 13px; font-weight: 700; color: var(--text-heading); display: flex; align-items: center; gap: 8px; }}
+  .hot-list {{ display: flex; flex-wrap: wrap; gap: 7px; }}
+  .hot-item {{
+    display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 7px;
+    background: var(--bg); border: 1px solid var(--border-strong); color: var(--text); font-size: 12px;
+    cursor: pointer; transition: border-color 140ms ease, background 140ms ease;
+  }}
+  .hot-item:hover {{ border-color: var(--accent); background: var(--accent-soft); }}
+  .hot-rank {{ font-family: var(--font-mono); font-weight: 700; font-size: 11px; color: var(--accent); }}
+  .hot-note {{ font-size: 11.5px; color: var(--text-subtle); }}
+
+  /* Paste Modal */
+  .modal-backdrop {{
+    position: fixed; inset: 0; z-index: 90; background: rgba(15, 23, 42, 0.55);
+    display: none; align-items: center; justify-content: center; padding: 20px;
+  }}
+  .modal-backdrop.open {{ display: flex; }}
+  .modal-card {{
+    width: 100%; max-width: 760px; background: var(--surface); border: 1px solid var(--border-strong);
+    border-radius: 12px; box-shadow: var(--shadow-md); overflow: hidden; display: flex; flex-direction: column;
+  }}
+  .modal-head {{
+    padding: 14px 18px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  }}
+  .modal-body {{ padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; }}
+  .modal-textarea {{
+    width: 100%; min-height: 220px; padding: 12px; border-radius: 8px;
+    border: 1px solid var(--border-strong); background: var(--bg); color: var(--text);
+    font-family: var(--font-mono); font-size: 12px; line-height: 1.5; resize: vertical;
+  }}
+  .modal-foot {{
+    padding: 12px 18px; border-top: 1px solid var(--border); background: var(--surface-2);
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+  }}
+
   /* Badges */
   .badge {{
     display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px;
@@ -426,6 +469,10 @@ def render_html_dashboard(report: dict[str, Any], default_lang: str = "en", *, l
           <span data-i18n="btnImport"></span>
         </label>
         <input id="fileInput" type="file" accept=".csv,.json,.jsonl,.ndjson" class="sr-only" />
+        <button type="button" class="btn" id="btnPaste">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg>
+          <span data-i18n="btnPaste"></span>
+        </button>
         <button type="button" class="btn" id="btnSampleCsv">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
           <span data-i18n="btnSample"></span>
@@ -472,6 +519,25 @@ def render_html_dashboard(report: dict[str, Any], default_lang: str = "en", *, l
         <button type="button" class="chip" data-quick="@ethanplusai, @densancar">@ethanplusai, @densancar</button>
       </div>
       <div class="live-status" id="liveStatus"></div>
+    </section>
+
+    <!-- Douyin & Chinese Hot Topics Helper Strip -->
+    <section class="hot-card">
+      <div class="hot-head">
+        <div class="hot-title">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+          <span data-i18n="hotTitle"></span>
+          <span class="badge b-warn" data-i18n="hotSourceBadge"></span>
+        </div>
+        <div class="chip-row" id="hotPlatformChips">
+          <button type="button" class="chip" data-hot="douyin" data-i18n="hotDouyin"></button>
+          <button type="button" class="chip" data-hot="weibo" data-i18n="hotWeibo"></button>
+          <button type="button" class="chip" data-hot="zhihu" data-i18n="hotZhihu"></button>
+          <button type="button" class="chip" data-hot="bilibili-hot-search" data-i18n="hotBili"></button>
+        </div>
+      </div>
+      <div class="hot-list" id="hotList"></div>
+      <div class="hot-note" id="hotNote" data-i18n="hotNote"></div>
     </section>
 
     <!-- Interactive White-Box Filter & Dropzone Bar -->
@@ -651,11 +717,55 @@ def render_html_dashboard(report: dict[str, Any], default_lang: str = "en", *, l
       </div>
     </details>
 
+    <!-- Transparent Data Sources Panel -->
+    <details class="audit-box" style="margin-top:14px;">
+      <summary>
+        <span data-i18n="srcTitle"></span>
+        <span class="badge b-primary mono" data-i18n="srcBadge"></span>
+      </summary>
+      <div class="audit-content">
+        <div class="table-wrap" style="margin-top:12px;">
+          <table>
+            <thead>
+              <tr>
+                <th data-i18n="srcColPlatform"></th>
+                <th data-i18n="srcColSource"></th>
+                <th data-i18n="srcColAccess"></th>
+                <th data-i18n="srcColLimit"></th>
+              </tr>
+            </thead>
+            <tbody id="sourcesTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </details>
+
     <footer class="notice-bar">
       <span data-i18n="privacyNote"></span>
       <span class="mono">hitfyp &middot; MIT License &middot; 100% Local White-Box Engine</span>
     </footer>
   </main>
+
+  <!-- Paste Table Modal (Excel / Feishu / WPS / Notion / CSV / TSV) -->
+  <div class="modal-backdrop" id="pasteModal" role="dialog" aria-modal="true" aria-labelledby="pasteModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <strong id="pasteModalTitle" style="font-size:15px;color:var(--text-heading)" data-i18n="pasteTitle"></strong>
+        <button type="button" class="btn btn-ghost" id="btnClosePaste" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body">
+        <div style="font-size:12.5px;color:var(--text-muted)" data-i18n="pasteSub"></div>
+        <textarea id="pasteTextarea" class="modal-textarea"></textarea>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn" id="btnFillPasteSample" data-i18n="btnFillSample"></button>
+        <div style="display:flex;gap:8px;">
+          <button type="button" class="btn" id="btnCancelPaste" data-i18n="btnCancel"></button>
+          <button type="button" class="btn btn-primary" id="btnApplyPaste" data-i18n="btnParsePaste"></button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <div class="tooltip" id="tooltip"></div>
   <div class="toast" id="toast"></div>
@@ -667,7 +777,30 @@ const I18N = {{
   en: {{
     subtitle: "Open-source viral outlier radar & bilingual content war-room — zero subscriptions, zero guesswork",
     btnImport: "Import CSV / JSON",
+    btnPaste: "Paste Table",
     btnSample: "Sample CSV",
+    hotTitle: "Douyin & CN Hot Topics (Topic Inspiration)",
+    hotSourceBadge: "newsnow public API",
+    hotDouyin: "Douyin Hot",
+    hotWeibo: "Weibo Hot",
+    hotZhihu: "Zhihu Hot",
+    hotBili: "Bilibili Hot",
+    hotNote: "Click a platform above to fetch live trending topic keywords (topic names only; creator view medians require CSV/paste import).",
+    hotLoading: "Loading trending topics...",
+    hotFail: "Failed to load hot list: ",
+    hotCopied: "Copied topic keyword: ",
+    pasteTitle: "Paste Table Data (Excel / Feishu / WPS / CSV / TSV)",
+    pasteSub: "Paste rows directly copied from Excel, Feishu Base, Notion, or spreadsheets (supports tab-separated TSV & comma-separated CSV, Chinese/English headers, and 1.2万 / 3.5w / 12K shorthands). 100% local in browser.",
+    pastePlaceholder: "platform\\tcreator\\tfollowers\\ttitle\\tviews\\tlikes\\tcomments\\tshares\\tbookmarks\\tis_paid\\ndouyin\\t小王聊效率\\t8500\\t为什么你做的PPT总像小学生作业？\\t46500\\t2120\\t214\\t490\\t1820\\t0",
+    btnFillSample: "Fill Douyin Sample",
+    btnCancel: "Cancel",
+    btnParsePaste: "Parse & Rank",
+    srcTitle: "Data Sources & Limits (Transparent White-Box Disclosure)",
+    srcBadge: "5 Sources",
+    srcColPlatform: "Data / Platform",
+    srcColSource: "Source / Endpoint",
+    srcColAccess: "Auth & Cost",
+    srcColLimit: "Scope & Limits",
     btnReset: "Reset Data",
     btnStar: "Star on GitHub",
     btnLiveSearch: "Search & Rank",
@@ -774,7 +907,30 @@ const I18N = {{
   zh: {{
     subtitle: "开源社媒异常爆款雷达与双语选题作战台 — 零订阅费、零黑箱编数、全平台通用",
     btnImport: "导入 CSV / JSON",
+    btnPaste: "粘贴表格",
     btnSample: "下载样例表",
+    hotTitle: "抖音 / 中文热榜（辅助选题词）",
+    hotSourceBadge: "newsnow 公开接口",
+    hotDouyin: "抖音热榜",
+    hotWeibo: "微博热搜",
+    hotZhihu: "知乎热榜",
+    hotBili: "B站热搜",
+    hotNote: "点击上方平台拉取实时热榜词（仅含热榜话题，不含单个抖音创作者播放量中位数；算异常爆款请用 CSV 或「粘贴表格」导入）。",
+    hotLoading: "正在拉取最新热榜...",
+    hotFail: "热榜拉取失败：",
+    hotCopied: "已复制热榜词：",
+    pasteTitle: "直接粘贴表格数据（Excel / 飞书多维表格 / WPS / CSV / TSV）",
+    pasteSub: "直接把 Excel、飞书、WPS 或表格软件里选中的几列粘贴到这里（自动识别 Tab 分隔 TSV 和逗号分隔 CSV、中英文列名及 1.2万 / 3.5w / 12K 缩写）。100% 仅在当前浏览器本地解析，不上传任何服务器。",
+    pastePlaceholder: "平台\\t博主\\t粉丝数\\t标题\\t播放量\\t点赞\\t评论\\t转发\\t收藏\\t是否投流\\n抖音\\t小王聊效率\\t8500\\t为什么你做的PPT总像小学生作业？\\t46500\\t2120\\t214\\t490\\t1820\\t否",
+    btnFillSample: "填入抖音示例",
+    btnCancel: "取消",
+    btnParsePaste: "解析并出榜",
+    srcTitle: "数据源与边界说明（全透明白盒披露）",
+    srcBadge: "5 类来源",
+    srcColPlatform: "数据 / 平台",
+    srcColSource: "接口 / 数据来源",
+    srcColAccess: "登录与费用",
+    srcColLimit: "覆盖范围与限制",
     btnReset: "重置数据",
     btnStar: "去 GitHub 点星",
     btnLiveSearch: "全网搜索出榜",
@@ -1536,6 +1692,8 @@ function applyStaticI18n() {{
   document.querySelectorAll("[data-i18n]").forEach(el => {{ el.textContent = t(el.dataset.i18n); }});
   document.getElementById("searchInput").placeholder = t("searchPlaceholder");
   document.getElementById("liveQueryInput").placeholder = t("livePlaceholder");
+  const pt = document.getElementById("pasteTextarea");
+  if (pt) pt.placeholder = t("pastePlaceholder");
   const modeBadge = document.getElementById("liveModeBadge");
   modeBadge.className = "live-mode-badge " + (state.liveApi ? "online" : "static");
   document.getElementById("liveModeText").textContent = state.liveApi ? t("liveOnline") : t("liveStatic");
@@ -1562,8 +1720,69 @@ function updateAll(skipTranslate) {{
   renderComparisons(res);
   renderTable(res);
   renderAudit(res);
+  renderSources();
   document.getElementById("promptOutput").value = buildPromptText(res);
   if (!skipTranslate) ensureVisibleTranslations(res);
+}}
+
+function renderSources() {{
+  const tbody = document.getElementById("sourcesTbody");
+  if (!tbody) return;
+  const rows = state.lang === "zh" ? [
+    ["X（原推特）账号时间线", "api.fxtwitter.com（FxEmbed 公开只读接口）", "免登录 / 免费", "仅公开原创新帖；上游偶有 404/500 抖动，已加缩页重试"],
+    ["赛道活跃创作者发现", "api.github.com（GitHub 公开创作者图谱）", "免登录 / 免费（匿名 60次/时）", "按仓库关键词提取公开绑定的 twitter_username"],
+    ["抖音 / 微博 / 知乎 / B站热榜", "newsnow.busiyi.world（公开热榜聚合接口）", "免登录 / 免费", "仅提供实时热榜话题词辅助选题，不含创作者播放量/中位数"],
+    ["抖音 / 小红书 / B站 / TikTok / YouTube 作品", "本地 CSV/JSON 导入 或 粘贴 Excel/飞书表格", "100% 本地 / 免费", "浏览器内存解析不上传；支持中文列名与 1.2万/3.5w/12K 缩写"],
+    ["默认演示榜单", "内置离线虚构样例数据（mira_builds、小王聊效率等）", "离线内置 / 免费", "仅用于界面与规则演示，样例链接为占位地址"],
+  ] : [
+    ["X (Twitter) Timelines", "api.fxtwitter.com (FxEmbed public read-only API)", "No login / Free", "Public original posts only; occasional upstream 404/500 hiccups"],
+    ["Niche Builder Discovery", "api.github.com (Public GitHub Builder Graph)", "No login / Free (60 req/hr)", "Reads publicly linked twitter_username from matching repos"],
+    ["Douyin / Weibo / Zhihu / Bilibili Hot Lists", "newsnow.busiyi.world (Public aggregator)", "No login / Free", "Trending topic titles only; no creator views or medians"],
+    ["Douyin / Xiaohongshu / Bilibili / TikTok / YouTube Posts", "Local CSV/JSON file or Paste TSV/CSV from Excel/Sheets", "100% Local / Free", "Parsed purely in browser memory; supports 1.2万 / 3.5w / 12K"],
+    ["Default Demo Leaderboard", "Built-in offline fixture dataset", "Offline / Free", "Illustrative placeholder links for instant UI preview"],
+  ];
+  tbody.innerHTML = rows.map(r => `<tr>
+    <td><strong>${{esc(r[0])}}</strong></td>
+    <td class="mono" style="font-size:12px">${{esc(r[1])}}</td>
+    <td><span class="badge b-gold">${{esc(r[2])}}</span></td>
+    <td style="font-size:12px;color:var(--text-muted)">${{esc(r[3])}}</td>
+  </tr>`).join("");
+}}
+
+async function loadHotTopics(platform) {{
+  const pid = platform || "douyin";
+  const listEl = document.getElementById("hotList");
+  const noteEl = document.getElementById("hotNote");
+  document.querySelectorAll("#hotPlatformChips button[data-hot]").forEach(b => {{
+    b.classList.toggle("active", b.dataset.hot === pid);
+  }});
+  listEl.innerHTML = `<span class="hot-note">${{esc(t("hotLoading"))}}</span>`;
+  try {{
+    const url = state.liveApi
+      ? `/api/hot?platform=${{encodeURIComponent(pid)}}&count=15`
+      : `https://newsnow.busiyi.world/api/s?id=${{encodeURIComponent(pid)}}`;
+    const resp = await fetch(url);
+    const data = await resp.json();
+    if (!resp.ok || (state.liveApi && !data.ok)) throw new Error(data.error || ("HTTP " + resp.status));
+    const items = (data.items || []).slice(0, 15);
+    if (!items.length) throw new Error("Empty list");
+    listEl.innerHTML = items.map((it, i) => {{
+      const title = String(it.title || "").trim();
+      const rank = it.rank || (i + 1);
+      return `<button type="button" class="hot-item" data-hot-title="${{esc(title)}}"><span class="hot-rank">${{rank}}</span><span>${{esc(title)}}</span></button>`;
+    }}).join("");
+    listEl.querySelectorAll("button[data-hot-title]").forEach(btn => {{
+      btn.addEventListener("click", async () => {{
+        const title = btn.dataset.hotTitle || "";
+        if (!title) return;
+        try {{ await navigator.clipboard.writeText(title); }} catch {{}}
+        showToast(t("hotCopied") + title);
+      }});
+    }});
+    noteEl.textContent = `${{t("hotNote")}} (${{pid}} · ${{items.length}} items · newsnow.busiyi.world)`;
+  }} catch (err) {{
+    listEl.innerHTML = `<span class="hot-note" style="color:var(--danger)">${{esc(t("hotFail") + (err.message || err))}}</span>`;
+  }}
 }}
 
 document.addEventListener("click", async (ev) => {{
@@ -1583,8 +1802,8 @@ function showToast(msg) {{
   el._timer = setTimeout(() => el.classList.remove("show"), 2600);
 }}
 
-/* Client-side CSV / JSON parser for drag-and-drop */
-function parseCsvRows(text) {{
+/* Client-side CSV / TSV / JSON parser for drag-and-drop & paste */
+function parseDelimitedRows(text, delim) {{
   const rows = [];
   let row = [], cell = "", inQ = false;
   for (let i = 0; i < text.length; i++) {{
@@ -1595,7 +1814,7 @@ function parseCsvRows(text) {{
       else cell += ch;
     }} else {{
       if (ch === '"') inQ = true;
-      else if (ch === ',') {{ row.push(cell); cell = ""; }}
+      else if (ch === delim) {{ row.push(cell); cell = ""; }}
       else if (ch === '\\n' || ch === '\\r') {{
         if (ch === '\\r' && text[i + 1] === '\\n') i++;
         row.push(cell);
@@ -1620,6 +1839,12 @@ function parseCsvRows(text) {{
     for (const [canon, idx] of Object.entries(colMap)) obj[canon] = r[idx];
     return normalizeClientPost(obj);
   }}).filter(Boolean);
+}}
+
+function parseCsvRows(text) {{
+  const firstLine = (String(text || "").split(/\\r?\\n/)[0] || "");
+  const delim = firstLine.includes("\\t") ? "\\t" : ",";
+  return parseDelimitedRows(text, delim);
 }}
 
 function normalizeClientPost(raw) {{
@@ -1880,6 +2105,48 @@ document.getElementById("btnSampleCsv").addEventListener("click", () => {{
 }});
 
 document.getElementById("fileInput").addEventListener("change", e => handleFile(e.target.files[0]));
+document.querySelectorAll("#hotPlatformChips button[data-hot]").forEach(btn => {{
+  btn.addEventListener("click", () => loadHotTopics(btn.dataset.hot));
+}});
+
+const pasteModal = document.getElementById("pasteModal");
+const openPaste = () => {{ pasteModal.classList.add("open"); document.getElementById("pasteTextarea").focus(); }};
+const closePaste = () => {{ pasteModal.classList.remove("open"); }};
+document.getElementById("btnPaste").addEventListener("click", openPaste);
+document.getElementById("btnClosePaste").addEventListener("click", closePaste);
+document.getElementById("btnCancelPaste").addEventListener("click", closePaste);
+pasteModal.addEventListener("click", e => {{ if (e.target === pasteModal) closePaste(); }});
+document.getElementById("btnFillPasteSample").addEventListener("click", () => {{
+  document.getElementById("pasteTextarea").value = [
+    "平台\\t博主\\t粉丝数\\t标题\\t链接\\t发布日期\\t播放量\\t点赞\\t评论\\t转发\\t收藏\\t是否投流",
+    "抖音\\t小王聊效率\\t8500\\t今天整理了一套桌面快捷方式合集\\thttps://example.com/dy1\\t2026-12-02\\t2400\\t68\\t12\\t9\\t34\\t否",
+    "抖音\\t小王聊效率\\t8500\\t日常办公桌改造分享\\thttps://example.com/dy2\\t2026-12-05\\t3100\\t82\\t9\\t11\\t45\\t否",
+    "抖音\\t小王聊效率\\t8500\\t为什么你做的汇报页总像AI塑料感？改掉这1个间距\\thttps://example.com/dy3\\t2026-12-10\\t4.65万\\t2120\\t214\\t490\\t1820\\t否",
+    "抖音\\t小王聊效率\\t8500\\t周一开工日常记录\\thttps://example.com/dy4\\t2026-12-14\\t1900\\t45\\t5\\t2\\t18\\t否",
+    "抖音\\t小王聊效率\\t8500\\t月薪5千和月薪3万写提示词差在哪？3秒对比\\thttps://example.com/dy5\\t2026-12-23\\t3.98万\\t1760\\t168\\t340\\t1540\\t否",
+    "抖音\\t小王聊效率\\t8500\\t年末课程限时优惠入口\\thttps://example.com/dy6\\t2026-12-26\\t7.8万\\t310\\t12\\t6\\t19\\t是",
+  ].join("\\n");
+}});
+document.getElementById("btnApplyPaste").addEventListener("click", () => {{
+  const txt = document.getElementById("pasteTextarea").value.trim();
+  if (!txt) {{ showToast(t("toastError") + "Empty input"); return; }}
+  try {{
+    const parsed = txt.startsWith("[") || txt.startsWith("{{")
+      ? (JSON.parse(txt) || []).map(obj => normalizeClientPost(obj)).filter(Boolean)
+      : parseCsvRows(txt);
+    if (!parsed.length) throw new Error("No valid rows detected");
+    state.rawPosts = parsed;
+    state.referenceTs = Math.floor(Date.now() / 1000);
+    state.nicheContext = {{ label: state.lang === "zh" ? "粘贴表格导入" : "Pasted Table Import" }};
+    state.platform = "all";
+    state.quality = "all";
+    updateAll();
+    closePaste();
+    showToast(t("toastImported") + parsed.length);
+  }} catch (err) {{
+    showToast(t("toastError") + (err.message || err));
+  }}
+}});
 const dz = document.getElementById("dropZone");
 ["dragenter","dragover"].forEach(ev => dz.addEventListener(ev, e => {{ e.preventDefault(); dz.classList.add("drag-over"); }}));
 ["dragleave","drop"].forEach(ev => dz.addEventListener(ev, e => {{ e.preventDefault(); dz.classList.remove("drag-over"); }}));

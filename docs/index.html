@@ -308,6 +308,49 @@
   @keyframes spin { to { transform: rotate(360deg); } }
   .spinner { width: 14px; height: 14px; border: 2px solid currentColor; border-top-color: transparent; border-radius: 999px; animation: spin 0.7s linear infinite; display: inline-block; }
 
+  /* Hot Topics Helper Strip */
+  .hot-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 12px 16px; box-shadow: var(--shadow-sm); margin-bottom: 14px;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .hot-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+  .hot-title { font-size: 13px; font-weight: 700; color: var(--text-heading); display: flex; align-items: center; gap: 8px; }
+  .hot-list { display: flex; flex-wrap: wrap; gap: 7px; }
+  .hot-item {
+    display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 7px;
+    background: var(--bg); border: 1px solid var(--border-strong); color: var(--text); font-size: 12px;
+    cursor: pointer; transition: border-color 140ms ease, background 140ms ease;
+  }
+  .hot-item:hover { border-color: var(--accent); background: var(--accent-soft); }
+  .hot-rank { font-family: var(--font-mono); font-weight: 700; font-size: 11px; color: var(--accent); }
+  .hot-note { font-size: 11.5px; color: var(--text-subtle); }
+
+  /* Paste Modal */
+  .modal-backdrop {
+    position: fixed; inset: 0; z-index: 90; background: rgba(15, 23, 42, 0.55);
+    display: none; align-items: center; justify-content: center; padding: 20px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-card {
+    width: 100%; max-width: 760px; background: var(--surface); border: 1px solid var(--border-strong);
+    border-radius: 12px; box-shadow: var(--shadow-md); overflow: hidden; display: flex; flex-direction: column;
+  }
+  .modal-head {
+    padding: 14px 18px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .modal-body { padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; }
+  .modal-textarea {
+    width: 100%; min-height: 220px; padding: 12px; border-radius: 8px;
+    border: 1px solid var(--border-strong); background: var(--bg); color: var(--text);
+    font-family: var(--font-mono); font-size: 12px; line-height: 1.5; resize: vertical;
+  }
+  .modal-foot {
+    padding: 12px 18px; border-top: 1px solid var(--border); background: var(--surface-2);
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+  }
+
   /* Badges */
   .badge {
     display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px;
@@ -378,6 +421,10 @@
           <span data-i18n="btnImport"></span>
         </label>
         <input id="fileInput" type="file" accept=".csv,.json,.jsonl,.ndjson" class="sr-only" />
+        <button type="button" class="btn" id="btnPaste">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg>
+          <span data-i18n="btnPaste"></span>
+        </button>
         <button type="button" class="btn" id="btnSampleCsv">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
           <span data-i18n="btnSample"></span>
@@ -424,6 +471,25 @@
         <button type="button" class="chip" data-quick="@ethanplusai, @densancar">@ethanplusai, @densancar</button>
       </div>
       <div class="live-status" id="liveStatus"></div>
+    </section>
+
+    <!-- Douyin & Chinese Hot Topics Helper Strip -->
+    <section class="hot-card">
+      <div class="hot-head">
+        <div class="hot-title">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+          <span data-i18n="hotTitle"></span>
+          <span class="badge b-warn" data-i18n="hotSourceBadge"></span>
+        </div>
+        <div class="chip-row" id="hotPlatformChips">
+          <button type="button" class="chip" data-hot="douyin" data-i18n="hotDouyin"></button>
+          <button type="button" class="chip" data-hot="weibo" data-i18n="hotWeibo"></button>
+          <button type="button" class="chip" data-hot="zhihu" data-i18n="hotZhihu"></button>
+          <button type="button" class="chip" data-hot="bilibili-hot-search" data-i18n="hotBili"></button>
+        </div>
+      </div>
+      <div class="hot-list" id="hotList"></div>
+      <div class="hot-note" id="hotNote" data-i18n="hotNote"></div>
     </section>
 
     <!-- Interactive White-Box Filter & Dropzone Bar -->
@@ -603,23 +669,90 @@
       </div>
     </details>
 
+    <!-- Transparent Data Sources Panel -->
+    <details class="audit-box" style="margin-top:14px;">
+      <summary>
+        <span data-i18n="srcTitle"></span>
+        <span class="badge b-primary mono" data-i18n="srcBadge"></span>
+      </summary>
+      <div class="audit-content">
+        <div class="table-wrap" style="margin-top:12px;">
+          <table>
+            <thead>
+              <tr>
+                <th data-i18n="srcColPlatform"></th>
+                <th data-i18n="srcColSource"></th>
+                <th data-i18n="srcColAccess"></th>
+                <th data-i18n="srcColLimit"></th>
+              </tr>
+            </thead>
+            <tbody id="sourcesTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </details>
+
     <footer class="notice-bar">
       <span data-i18n="privacyNote"></span>
       <span class="mono">hitfyp &middot; MIT License &middot; 100% Local White-Box Engine</span>
     </footer>
   </main>
 
+  <!-- Paste Table Modal (Excel / Feishu / WPS / Notion / CSV / TSV) -->
+  <div class="modal-backdrop" id="pasteModal" role="dialog" aria-modal="true" aria-labelledby="pasteModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <strong id="pasteModalTitle" style="font-size:15px;color:var(--text-heading)" data-i18n="pasteTitle"></strong>
+        <button type="button" class="btn btn-ghost" id="btnClosePaste" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body">
+        <div style="font-size:12.5px;color:var(--text-muted)" data-i18n="pasteSub"></div>
+        <textarea id="pasteTextarea" class="modal-textarea"></textarea>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn" id="btnFillPasteSample" data-i18n="btnFillSample"></button>
+        <div style="display:flex;gap:8px;">
+          <button type="button" class="btn" id="btnCancelPaste" data-i18n="btnCancel"></button>
+          <button type="button" class="btn btn-primary" id="btnApplyPaste" data-i18n="btnParsePaste"></button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div class="tooltip" id="tooltip"></div>
   <div class="toast" id="toast"></div>
 
 <script>
-const BOOTSTRAP = {"defaultLang":"en","liveApi":false,"version":"1.2.1","generatedAt":"2026-12-30T00:00:00Z","referenceTs":1798588800,"parameters":{"multiplier":10.0,"min_samples":5,"max_followers":20000,"metric":"auto","recent_days":null,"sort_by":"score","top_n":null},"nicheContext":{"label":"Multi-Platform Demo Leaderboard / 多平台综合演示榜","source":"demo-fixture","note":"curated bilingual dataset across X, Douyin, TikTok, Xiaohongshu \u0026 YouTube"},"discoveredBuilders":[],"channels":[],"trends":{},"rawPosts":[{"creator":"mira_builds","followers":11400.0,"title":"Shipping v0.3 of my macOS menu bar timer today. Fixed two small sleep bugs.","title_en":"Shipping v0.3 of my macOS menu bar timer today. Fixed two small sleep bugs.","title_zh":"今天发布了 macOS 菜单栏计时器 v0.3，修了两个休眠唤醒小缺陷。","url":"https://x.com/mira_builds/status/200001","published_ts":1796256000.0,"published_date":"2026-12-03","views":1850.0,"likes":22.0,"comments":4.0,"shares":2.0,"bookmarks":9.0,"is_paid":false,"platform":"x"},{"creator":"mira_builds","followers":11400.0,"title":"Weekend refactor notes: switched SQLite to WAL mode and cut p99 latency in half.","title_en":"Weekend refactor notes: switched SQLite to WAL mode and cut p99 latency in half.","title_zh":"周末重构笔记：把 SQLite 切到 WAL 模式，P99 延迟直接砍半。","url":"https://x.com/mira_builds/status/200002","published_ts":1796601600.0,"published_date":"2026-12-07","views":2400.0,"likes":31.0,"comments":5.0,"shares":3.0,"bookmarks":14.0,"is_paid":false,"platform":"x"},{"creator":"mira_builds","followers":11400.0,"title":"Stop paying $49/mo for creator research tools. I replaced my entire outlier workflow with 180 lines of stdlib Python + a single HTML dashboard (open-source template inside).","title_en":"Stop paying $49/mo for creator research tools. I replaced my entire outlier workflow with 180 lines of stdlib Python + a single HTML dashboard (open-source template inside).","title_zh":"别再花 $49/月买创作者调研工具了：我用 180 行纯标准库 Python + 单文件 HTML 看板替换了整套异常爆款工作流（内附开源模板）。","url":"https://x.com/mira_builds/status/200003","published_ts":1796947200.0,"published_date":"2026-12-11","views":44800.0,"likes":910.0,"comments":88.0,"shares":240.0,"bookmarks":1860.0,"is_paid":false,"platform":"x"},{"creator":"mira_builds","followers":11400.0,"title":"Quick coffee check-in before diving into billing webhooks this morning.","title_en":"Quick coffee check-in before diving into billing webhooks this morning.","title_zh":"早安喝杯咖啡打卡，准备开始调账单回调接口。","url":"https://x.com/mira_builds/status/200004","published_ts":1797379200.0,"published_date":"2026-12-16","views":1220.0,"likes":12.0,"comments":2.0,"shares":1.0,"bookmarks":4.0,"is_paid":false,"platform":"x"},{"creator":"mira_builds","followers":11400.0,"title":"I analyzed 300 small-account breakout posts vs their own flops. 3 opening hook patterns showed up in 74% of winners — side-by-side breakdown:","title_en":"I analyzed 300 small-account breakout posts vs their own flops. 3 opening hook patterns showed up in 74% of winners — side-by-side breakdown:","title_zh":"我把 300 条小号爆款和同号扑街帖做了对照分析：74% 的赢家都命中了这 3 种开头钩子结构（并排拆解）：","url":"https://x.com/mira_builds/status/200005","published_ts":1797897600.0,"published_date":"2026-12-22","views":31200.0,"likes":620.0,"comments":54.0,"shares":195.0,"bookmarks":1340.0,"is_paid":false,"platform":"x"},{"creator":"mira_builds","followers":11400.0,"title":"Updated the changelog and docs screenshots before the New Year break.","title_en":"Updated the changelog and docs screenshots before the New Year break.","title_zh":"跨年放假前顺手更新了更新日志和文档截图。","url":"https://x.com/mira_builds/status/200006","published_ts":1798243200.0,"published_date":"2026-12-26","views":2100.0,"likes":25.0,"comments":3.0,"shares":2.0,"bookmarks":11.0,"is_paid":false,"platform":"x"},{"creator":"mira_builds","followers":11400.0,"title":"Testing dark mode border contrast on a 13-inch screen.","title_en":"Testing dark mode border contrast on a 13-inch screen.","title_zh":"在 13 寸屏幕上测一下暗黑模式的边框对比度。","url":"https://x.com/mira_builds/status/200007","published_ts":1798416000.0,"published_date":"2026-12-28","views":960.0,"likes":9.0,"comments":1.0,"shares":0.0,"bookmarks":3.0,"is_paid":false,"platform":"x"},{"creator":"小王聊效率","followers":8500.0,"title":"今天整理了一套桌面快捷方式合集，新人可以收藏备用。","title_en":"Put together a desktop keyboard shortcuts cheat sheet for beginners.","title_zh":"今天整理了一套桌面快捷方式合集，新人可以收藏备用。","url":"https://example.com/douyin/101","published_ts":1796169600.0,"published_date":"2026-12-02","views":2400.0,"likes":68.0,"comments":12.0,"shares":9.0,"bookmarks":34.0,"is_paid":false,"platform":"douyin"},{"creator":"小王聊效率","followers":8500.0,"title":"日常办公桌改造分享，换了个新支架顺手多了。","title_en":"Casual desk setup refresh — the new monitor arm feels much smoother.","title_zh":"日常办公桌改造分享，换了个新支架顺手多了。","url":"https://example.com/douyin/102","published_ts":1796428800.0,"published_date":"2026-12-05","views":3100.0,"likes":82.0,"comments":9.0,"shares":11.0,"bookmarks":45.0,"is_paid":false,"platform":"douyin"},{"creator":"小王聊效率","followers":8500.0,"title":"为什么你做的汇报页总像“AI塑料感”？别换工具，改掉这 1 个排版间距质感立刻翻倍！","title_en":"Why do your slides scream 'cheap AI slop'? Don't switch tools — fix this 1 spacing rule to double visual craft.","title_zh":"为什么你做的汇报页总像“AI塑料感”？别换工具，改掉这 1 个排版间距质感立刻翻倍！","url":"https://example.com/douyin/103","published_ts":1796860800.0,"published_date":"2026-12-10","views":46500.0,"likes":2120.0,"comments":214.0,"shares":490.0,"bookmarks":1820.0,"is_paid":false,"platform":"douyin"},{"creator":"小王聊效率","followers":8500.0,"title":"周一开工日常记录，先泡杯手冲咖啡再写脚本。","title_en":"Monday desk vlog: pour-over coffee first, scripting second.","title_zh":"周一开工日常记录，先泡杯手冲咖啡再写脚本。","url":"https://example.com/douyin/104","published_ts":1797206400.0,"published_date":"2026-12-14","views":1900.0,"likes":45.0,"comments":5.0,"shares":2.0,"bookmarks":18.0,"is_paid":false,"platform":"douyin"},{"creator":"小王聊效率","followers":8500.0,"title":"月薪 5 千和月薪 3 万写提示词到底差在哪？把两份实战指令放一起对比，3 秒看懂。","title_en":"Junior vs. Senior prompt engineering: put both real prompts side by side and spot the difference in 3 seconds.","title_zh":"月薪 5 千和月薪 3 万写提示词到底差在哪？把两份实战指令放一起对比，3 秒看懂。","url":"https://example.com/douyin/105","published_ts":1797984000.0,"published_date":"2026-12-23","views":39800.0,"likes":1760.0,"comments":168.0,"shares":340.0,"bookmarks":1540.0,"is_paid":false,"platform":"douyin"},{"creator":"小王聊效率","followers":8500.0,"title":"圣诞节整理了一下电脑文件目录。","title_en":"Cleaned up my desktop folders over the holiday break.","title_zh":"圣诞节整理了一下电脑文件目录。","url":"https://example.com/douyin/106","published_ts":1798156800.0,"published_date":"2026-12-25","views":1450.0,"likes":28.0,"comments":4.0,"shares":1.0,"bookmarks":10.0,"is_paid":false,"platform":"douyin"},{"creator":"小王聊效率","followers":8500.0,"title":"【投流推广】年末课程限时优惠入口","title_en":"[Promoted] Limited-time year-end course discount.","title_zh":"【投流推广】年末课程限时优惠入口","url":"https://example.com/douyin/107","published_ts":1798243200.0,"published_date":"2026-12-26","views":78000.0,"likes":310.0,"comments":12.0,"shares":6.0,"bookmarks":19.0,"is_paid":true,"platform":"douyin"},{"creator":"kyle_growth","followers":14200.0,"title":"3 onboarding tweaks we shipped this week for our mobile app.","title_en":"3 onboarding tweaks we shipped this week for our mobile app.","title_zh":"这周我们给移动应用上线了 3 个新手引导小改动。","url":"https://example.com/tt/201","published_ts":1796342400.0,"published_date":"2026-12-04","views":3200.0,"likes":95.0,"comments":11.0,"shares":8.0,"bookmarks":29.0,"is_paid":false,"platform":"tiktok"},{"creator":"kyle_growth","followers":14200.0,"title":"How we run weekly creative sprints with two editors.","title_en":"How we run weekly creative sprints with two editors.","title_zh":"我们和两位剪辑师是怎么跑每周创意冲刺的。","url":"https://example.com/tt/202","published_ts":1796774400.0,"published_date":"2026-12-09","views":2700.0,"likes":78.0,"comments":9.0,"shares":5.0,"bookmarks":21.0,"is_paid":false,"platform":"tiktok"},{"creator":"kyle_growth","followers":14200.0,"title":"Unpopular opinion: 90% of AI wrappers will die before Q2 2027 — argue with me in the comments.","title_en":"Unpopular opinion: 90% of AI wrappers will die before Q2 2027 — argue with me in the comments.","title_zh":"暴论预警：90% 的 AI 套壳产品会在 2027 年二季度前死掉——欢迎在评论区反驳我。","url":"https://example.com/tt/203","published_ts":1797292800.0,"published_date":"2026-12-15","views":54000.0,"likes":480.0,"comments":390.0,"shares":45.0,"bookmarks":110.0,"is_paid":false,"platform":"tiktok"},{"creator":"kyle_growth","followers":14200.0,"title":"Walking through our retention cohort spreadsheet.","title_en":"Walking through our retention cohort spreadsheet.","title_zh":"带你过一遍我们的留存同期群分析表格。","url":"https://example.com/tt/204","published_ts":1797638400.0,"published_date":"2026-12-19","views":3500.0,"likes":110.0,"comments":14.0,"shares":12.0,"bookmarks":38.0,"is_paid":false,"platform":"tiktok"},{"creator":"kyle_growth","followers":14200.0,"title":"Wait till the end to see what happened to our revenue chart!","title_en":"Wait till the end to see what happened to our revenue chart!","title_zh":"一定要看到最后，看看我们的收入曲线发生了什么！","url":"https://example.com/tt/205","published_ts":1798070400.0,"published_date":"2026-12-24","views":41000.0,"likes":92.0,"comments":11.0,"shares":4.0,"bookmarks":12.0,"is_paid":false,"platform":"tiktok"},{"creator":"kyle_growth","followers":14200.0,"title":"Q4 recap notes from the desk.","title_en":"Q4 recap notes from the desk.","title_zh":"坐在工位上写下的四季度复盘随记。","url":"https://example.com/tt/206","published_ts":1798329600.0,"published_date":"2026-12-27","views":2100.0,"likes":51.0,"comments":6.0,"shares":3.0,"bookmarks":14.0,"is_paid":false,"platform":"tiktok"},{"creator":"林一做设计","followers":6200.0,"title":"今日配色打卡：雾霾蓝与暖灰卡片搭配。","title_en":"Daily palette log: muted slate blue paired with warm gray cards.","title_zh":"今日配色打卡：雾霾蓝与暖灰卡片搭配。","url":"https://example.com/xhs/301","published_ts":1796515200.0,"published_date":"2026-12-06","views":1600.0,"likes":52.0,"comments":6.0,"shares":4.0,"bookmarks":41.0,"is_paid":false,"platform":"xiaohongshu"},{"creator":"林一做设计","followers":6200.0,"title":"整理了 5 款免费可商用无衬线字体。","title_en":"5 free commercially licensed sans-serif fonts worth bookmarking.","title_zh":"整理了 5 款免费可商用无衬线字体。","url":"https://example.com/xhs/302","published_ts":1796947200.0,"published_date":"2026-12-11","views":1400.0,"likes":44.0,"comments":5.0,"shares":3.0,"bookmarks":33.0,"is_paid":false,"platform":"xiaohongshu"},{"creator":"林一做设计","followers":6200.0,"title":"移动端弹窗留白规范小笔记。","title_en":"Quick spacing notes for mobile modal padding.","title_zh":"移动端弹窗留白规范小笔记。","url":"https://example.com/xhs/303","published_ts":1797465600.0,"published_date":"2026-12-17","views":1850.0,"likes":63.0,"comments":8.0,"shares":5.0,"bookmarks":49.0,"is_paid":false,"platform":"xiaohongshu"},{"creator":"林一做设计","followers":6200.0,"title":"周末临摹一张仪表盘卡片结构。","title_en":"Weekend UI study: recreating a clean dashboard card grid.","title_zh":"周末临摹一张仪表盘卡片结构。","url":"https://example.com/xhs/304","published_ts":1797897600.0,"published_date":"2026-12-22","views":1200.0,"likes":35.0,"comments":4.0,"shares":2.0,"bookmarks":24.0,"is_paid":false,"platform":"xiaohongshu"},{"creator":"林一做设计","followers":6200.0,"title":"实测！把 10 份爆火数据看板拆解成 4 套抄作业公式，再也不怕页面廉价感（附色值表）","title_en":"Tested: distilled 10 viral analytics dashboards into 4 copy-ready layout formulas (with exact hex tokens).","title_zh":"实测！把 10 份爆火数据看板拆解成 4 套抄作业公式，再也不怕页面廉价感（附色值表）","url":"https://example.com/xhs/305","published_ts":1798502400.0,"published_date":"2026-12-29","views":26800.0,"likes":1420.0,"comments":132.0,"shares":290.0,"bookmarks":1950.0,"is_paid":false,"platform":"xiaohongshu"},{"creator":"mega_vc_daily","followers":185000.0,"title":"Big accounts get views on anything — excluded by small-account filter.","title_en":"Big accounts get views on anything — excluded by small-account filter.","title_zh":"大号发啥都有基础播放——已被小号粉丝上限过滤。","url":"https://x.com/mega_vc_daily/status/9001","published_ts":1797033600.0,"published_date":"2026-12-12","views":420000.0,"likes":5100.0,"comments":310.0,"shares":820.0,"bookmarks":2100.0,"is_paid":false,"platform":"x"},{"creator":"mega_vc_daily","followers":185000.0,"title":"Another normal big-account week.","title_en":"Another normal big-account week.","title_zh":"大号平平无奇的一周常规数据。","url":"https://x.com/mega_vc_daily/status/9002","published_ts":1797292800.0,"published_date":"2026-12-15","views":390000.0,"likes":4800.0,"comments":290.0,"shares":710.0,"bookmarks":1900.0,"is_paid":false,"platform":"x"},{"creator":"new_channel_02","followers":920.0,"title":"First upload test","title_en":"First upload test","title_zh":"首次上传测试视频","url":"https://example.com/yt/401","published_ts":1797552000.0,"published_date":"2026-12-18","views":450.0,"likes":18.0,"comments":3.0,"shares":1.0,"bookmarks":4.0,"is_paid":false,"platform":"youtube"},{"creator":"new_channel_02","followers":920.0,"title":"Second upload spike — insufficient samples to compute median","title_en":"Second upload spike — insufficient samples to compute median","title_zh":"第二条视频小爆发——但总样本不足，不估中位数","url":"https://example.com/yt/402","published_ts":1798156800.0,"published_date":"2026-12-25","views":18500.0,"likes":620.0,"comments":45.0,"shares":28.0,"bookmarks":90.0,"is_paid":false,"platform":"youtube"}]};
+const BOOTSTRAP = {"defaultLang":"en","liveApi":false,"version":"1.3.0","generatedAt":"2026-12-30T00:00:00Z","referenceTs":1798588800,"parameters":{"multiplier":10.0,"min_samples":5,"max_followers":20000,"metric":"auto","recent_days":null,"sort_by":"score","top_n":null},"nicheContext":{"label":"Multi-Platform Demo Leaderboard / 多平台综合演示榜","source":"demo-fixture","note":"curated bilingual dataset across X, Douyin, TikTok, Xiaohongshu \u0026 YouTube"},"discoveredBuilders":[],"channels":[],"trends":{},"rawPosts":[{"creator":"mira_builds","followers":11400.0,"title":"Shipping v0.3 of my macOS menu bar timer today. Fixed two small sleep bugs.","title_en":"Shipping v0.3 of my macOS menu bar timer today. Fixed two small sleep bugs.","title_zh":"今天发布了 macOS 菜单栏计时器 v0.3，修了两个休眠唤醒小缺陷。","url":"https://x.com/mira_builds/status/200001","published_ts":1796256000.0,"published_date":"2026-12-03","views":1850.0,"likes":22.0,"comments":4.0,"shares":2.0,"bookmarks":9.0,"is_paid":false,"platform":"x"},{"creator":"mira_builds","followers":11400.0,"title":"Weekend refactor notes: switched SQLite to WAL mode and cut p99 latency in half.","title_en":"Weekend refactor notes: switched SQLite to WAL mode and cut p99 latency in half.","title_zh":"周末重构笔记：把 SQLite 切到 WAL 模式，P99 延迟直接砍半。","url":"https://x.com/mira_builds/status/200002","published_ts":1796601600.0,"published_date":"2026-12-07","views":2400.0,"likes":31.0,"comments":5.0,"shares":3.0,"bookmarks":14.0,"is_paid":false,"platform":"x"},{"creator":"mira_builds","followers":11400.0,"title":"Stop paying $49/mo for creator research tools. I replaced my entire outlier workflow with 180 lines of stdlib Python + a single HTML dashboard (open-source template inside).","title_en":"Stop paying $49/mo for creator research tools. I replaced my entire outlier workflow with 180 lines of stdlib Python + a single HTML dashboard (open-source template inside).","title_zh":"别再花 $49/月买创作者调研工具了：我用 180 行纯标准库 Python + 单文件 HTML 看板替换了整套异常爆款工作流（内附开源模板）。","url":"https://x.com/mira_builds/status/200003","published_ts":1796947200.0,"published_date":"2026-12-11","views":44800.0,"likes":910.0,"comments":88.0,"shares":240.0,"bookmarks":1860.0,"is_paid":false,"platform":"x"},{"creator":"mira_builds","followers":11400.0,"title":"Quick coffee check-in before diving into billing webhooks this morning.","title_en":"Quick coffee check-in before diving into billing webhooks this morning.","title_zh":"早安喝杯咖啡打卡，准备开始调账单回调接口。","url":"https://x.com/mira_builds/status/200004","published_ts":1797379200.0,"published_date":"2026-12-16","views":1220.0,"likes":12.0,"comments":2.0,"shares":1.0,"bookmarks":4.0,"is_paid":false,"platform":"x"},{"creator":"mira_builds","followers":11400.0,"title":"I analyzed 300 small-account breakout posts vs their own flops. 3 opening hook patterns showed up in 74% of winners — side-by-side breakdown:","title_en":"I analyzed 300 small-account breakout posts vs their own flops. 3 opening hook patterns showed up in 74% of winners — side-by-side breakdown:","title_zh":"我把 300 条小号爆款和同号扑街帖做了对照分析：74% 的赢家都命中了这 3 种开头钩子结构（并排拆解）：","url":"https://x.com/mira_builds/status/200005","published_ts":1797897600.0,"published_date":"2026-12-22","views":31200.0,"likes":620.0,"comments":54.0,"shares":195.0,"bookmarks":1340.0,"is_paid":false,"platform":"x"},{"creator":"mira_builds","followers":11400.0,"title":"Updated the changelog and docs screenshots before the New Year break.","title_en":"Updated the changelog and docs screenshots before the New Year break.","title_zh":"跨年放假前顺手更新了更新日志和文档截图。","url":"https://x.com/mira_builds/status/200006","published_ts":1798243200.0,"published_date":"2026-12-26","views":2100.0,"likes":25.0,"comments":3.0,"shares":2.0,"bookmarks":11.0,"is_paid":false,"platform":"x"},{"creator":"mira_builds","followers":11400.0,"title":"Testing dark mode border contrast on a 13-inch screen.","title_en":"Testing dark mode border contrast on a 13-inch screen.","title_zh":"在 13 寸屏幕上测一下暗黑模式的边框对比度。","url":"https://x.com/mira_builds/status/200007","published_ts":1798416000.0,"published_date":"2026-12-28","views":960.0,"likes":9.0,"comments":1.0,"shares":0.0,"bookmarks":3.0,"is_paid":false,"platform":"x"},{"creator":"小王聊效率","followers":8500.0,"title":"今天整理了一套桌面快捷方式合集，新人可以收藏备用。","title_en":"Put together a desktop keyboard shortcuts cheat sheet for beginners.","title_zh":"今天整理了一套桌面快捷方式合集，新人可以收藏备用。","url":"https://example.com/douyin/101","published_ts":1796169600.0,"published_date":"2026-12-02","views":2400.0,"likes":68.0,"comments":12.0,"shares":9.0,"bookmarks":34.0,"is_paid":false,"platform":"douyin"},{"creator":"小王聊效率","followers":8500.0,"title":"日常办公桌改造分享，换了个新支架顺手多了。","title_en":"Casual desk setup refresh — the new monitor arm feels much smoother.","title_zh":"日常办公桌改造分享，换了个新支架顺手多了。","url":"https://example.com/douyin/102","published_ts":1796428800.0,"published_date":"2026-12-05","views":3100.0,"likes":82.0,"comments":9.0,"shares":11.0,"bookmarks":45.0,"is_paid":false,"platform":"douyin"},{"creator":"小王聊效率","followers":8500.0,"title":"为什么你做的汇报页总像“AI塑料感”？别换工具，改掉这 1 个排版间距质感立刻翻倍！","title_en":"Why do your slides scream 'cheap AI slop'? Don't switch tools — fix this 1 spacing rule to double visual craft.","title_zh":"为什么你做的汇报页总像“AI塑料感”？别换工具，改掉这 1 个排版间距质感立刻翻倍！","url":"https://example.com/douyin/103","published_ts":1796860800.0,"published_date":"2026-12-10","views":46500.0,"likes":2120.0,"comments":214.0,"shares":490.0,"bookmarks":1820.0,"is_paid":false,"platform":"douyin"},{"creator":"小王聊效率","followers":8500.0,"title":"周一开工日常记录，先泡杯手冲咖啡再写脚本。","title_en":"Monday desk vlog: pour-over coffee first, scripting second.","title_zh":"周一开工日常记录，先泡杯手冲咖啡再写脚本。","url":"https://example.com/douyin/104","published_ts":1797206400.0,"published_date":"2026-12-14","views":1900.0,"likes":45.0,"comments":5.0,"shares":2.0,"bookmarks":18.0,"is_paid":false,"platform":"douyin"},{"creator":"小王聊效率","followers":8500.0,"title":"月薪 5 千和月薪 3 万写提示词到底差在哪？把两份实战指令放一起对比，3 秒看懂。","title_en":"Junior vs. Senior prompt engineering: put both real prompts side by side and spot the difference in 3 seconds.","title_zh":"月薪 5 千和月薪 3 万写提示词到底差在哪？把两份实战指令放一起对比，3 秒看懂。","url":"https://example.com/douyin/105","published_ts":1797984000.0,"published_date":"2026-12-23","views":39800.0,"likes":1760.0,"comments":168.0,"shares":340.0,"bookmarks":1540.0,"is_paid":false,"platform":"douyin"},{"creator":"小王聊效率","followers":8500.0,"title":"圣诞节整理了一下电脑文件目录。","title_en":"Cleaned up my desktop folders over the holiday break.","title_zh":"圣诞节整理了一下电脑文件目录。","url":"https://example.com/douyin/106","published_ts":1798156800.0,"published_date":"2026-12-25","views":1450.0,"likes":28.0,"comments":4.0,"shares":1.0,"bookmarks":10.0,"is_paid":false,"platform":"douyin"},{"creator":"小王聊效率","followers":8500.0,"title":"【投流推广】年末课程限时优惠入口","title_en":"[Promoted] Limited-time year-end course discount.","title_zh":"【投流推广】年末课程限时优惠入口","url":"https://example.com/douyin/107","published_ts":1798243200.0,"published_date":"2026-12-26","views":78000.0,"likes":310.0,"comments":12.0,"shares":6.0,"bookmarks":19.0,"is_paid":true,"platform":"douyin"},{"creator":"kyle_growth","followers":14200.0,"title":"3 onboarding tweaks we shipped this week for our mobile app.","title_en":"3 onboarding tweaks we shipped this week for our mobile app.","title_zh":"这周我们给移动应用上线了 3 个新手引导小改动。","url":"https://example.com/tt/201","published_ts":1796342400.0,"published_date":"2026-12-04","views":3200.0,"likes":95.0,"comments":11.0,"shares":8.0,"bookmarks":29.0,"is_paid":false,"platform":"tiktok"},{"creator":"kyle_growth","followers":14200.0,"title":"How we run weekly creative sprints with two editors.","title_en":"How we run weekly creative sprints with two editors.","title_zh":"我们和两位剪辑师是怎么跑每周创意冲刺的。","url":"https://example.com/tt/202","published_ts":1796774400.0,"published_date":"2026-12-09","views":2700.0,"likes":78.0,"comments":9.0,"shares":5.0,"bookmarks":21.0,"is_paid":false,"platform":"tiktok"},{"creator":"kyle_growth","followers":14200.0,"title":"Unpopular opinion: 90% of AI wrappers will die before Q2 2027 — argue with me in the comments.","title_en":"Unpopular opinion: 90% of AI wrappers will die before Q2 2027 — argue with me in the comments.","title_zh":"暴论预警：90% 的 AI 套壳产品会在 2027 年二季度前死掉——欢迎在评论区反驳我。","url":"https://example.com/tt/203","published_ts":1797292800.0,"published_date":"2026-12-15","views":54000.0,"likes":480.0,"comments":390.0,"shares":45.0,"bookmarks":110.0,"is_paid":false,"platform":"tiktok"},{"creator":"kyle_growth","followers":14200.0,"title":"Walking through our retention cohort spreadsheet.","title_en":"Walking through our retention cohort spreadsheet.","title_zh":"带你过一遍我们的留存同期群分析表格。","url":"https://example.com/tt/204","published_ts":1797638400.0,"published_date":"2026-12-19","views":3500.0,"likes":110.0,"comments":14.0,"shares":12.0,"bookmarks":38.0,"is_paid":false,"platform":"tiktok"},{"creator":"kyle_growth","followers":14200.0,"title":"Wait till the end to see what happened to our revenue chart!","title_en":"Wait till the end to see what happened to our revenue chart!","title_zh":"一定要看到最后，看看我们的收入曲线发生了什么！","url":"https://example.com/tt/205","published_ts":1798070400.0,"published_date":"2026-12-24","views":41000.0,"likes":92.0,"comments":11.0,"shares":4.0,"bookmarks":12.0,"is_paid":false,"platform":"tiktok"},{"creator":"kyle_growth","followers":14200.0,"title":"Q4 recap notes from the desk.","title_en":"Q4 recap notes from the desk.","title_zh":"坐在工位上写下的四季度复盘随记。","url":"https://example.com/tt/206","published_ts":1798329600.0,"published_date":"2026-12-27","views":2100.0,"likes":51.0,"comments":6.0,"shares":3.0,"bookmarks":14.0,"is_paid":false,"platform":"tiktok"},{"creator":"林一做设计","followers":6200.0,"title":"今日配色打卡：雾霾蓝与暖灰卡片搭配。","title_en":"Daily palette log: muted slate blue paired with warm gray cards.","title_zh":"今日配色打卡：雾霾蓝与暖灰卡片搭配。","url":"https://example.com/xhs/301","published_ts":1796515200.0,"published_date":"2026-12-06","views":1600.0,"likes":52.0,"comments":6.0,"shares":4.0,"bookmarks":41.0,"is_paid":false,"platform":"xiaohongshu"},{"creator":"林一做设计","followers":6200.0,"title":"整理了 5 款免费可商用无衬线字体。","title_en":"5 free commercially licensed sans-serif fonts worth bookmarking.","title_zh":"整理了 5 款免费可商用无衬线字体。","url":"https://example.com/xhs/302","published_ts":1796947200.0,"published_date":"2026-12-11","views":1400.0,"likes":44.0,"comments":5.0,"shares":3.0,"bookmarks":33.0,"is_paid":false,"platform":"xiaohongshu"},{"creator":"林一做设计","followers":6200.0,"title":"移动端弹窗留白规范小笔记。","title_en":"Quick spacing notes for mobile modal padding.","title_zh":"移动端弹窗留白规范小笔记。","url":"https://example.com/xhs/303","published_ts":1797465600.0,"published_date":"2026-12-17","views":1850.0,"likes":63.0,"comments":8.0,"shares":5.0,"bookmarks":49.0,"is_paid":false,"platform":"xiaohongshu"},{"creator":"林一做设计","followers":6200.0,"title":"周末临摹一张仪表盘卡片结构。","title_en":"Weekend UI study: recreating a clean dashboard card grid.","title_zh":"周末临摹一张仪表盘卡片结构。","url":"https://example.com/xhs/304","published_ts":1797897600.0,"published_date":"2026-12-22","views":1200.0,"likes":35.0,"comments":4.0,"shares":2.0,"bookmarks":24.0,"is_paid":false,"platform":"xiaohongshu"},{"creator":"林一做设计","followers":6200.0,"title":"实测！把 10 份爆火数据看板拆解成 4 套抄作业公式，再也不怕页面廉价感（附色值表）","title_en":"Tested: distilled 10 viral analytics dashboards into 4 copy-ready layout formulas (with exact hex tokens).","title_zh":"实测！把 10 份爆火数据看板拆解成 4 套抄作业公式，再也不怕页面廉价感（附色值表）","url":"https://example.com/xhs/305","published_ts":1798502400.0,"published_date":"2026-12-29","views":26800.0,"likes":1420.0,"comments":132.0,"shares":290.0,"bookmarks":1950.0,"is_paid":false,"platform":"xiaohongshu"},{"creator":"mega_vc_daily","followers":185000.0,"title":"Big accounts get views on anything — excluded by small-account filter.","title_en":"Big accounts get views on anything — excluded by small-account filter.","title_zh":"大号发啥都有基础播放——已被小号粉丝上限过滤。","url":"https://x.com/mega_vc_daily/status/9001","published_ts":1797033600.0,"published_date":"2026-12-12","views":420000.0,"likes":5100.0,"comments":310.0,"shares":820.0,"bookmarks":2100.0,"is_paid":false,"platform":"x"},{"creator":"mega_vc_daily","followers":185000.0,"title":"Another normal big-account week.","title_en":"Another normal big-account week.","title_zh":"大号平平无奇的一周常规数据。","url":"https://x.com/mega_vc_daily/status/9002","published_ts":1797292800.0,"published_date":"2026-12-15","views":390000.0,"likes":4800.0,"comments":290.0,"shares":710.0,"bookmarks":1900.0,"is_paid":false,"platform":"x"},{"creator":"new_channel_02","followers":920.0,"title":"First upload test","title_en":"First upload test","title_zh":"首次上传测试视频","url":"https://example.com/yt/401","published_ts":1797552000.0,"published_date":"2026-12-18","views":450.0,"likes":18.0,"comments":3.0,"shares":1.0,"bookmarks":4.0,"is_paid":false,"platform":"youtube"},{"creator":"new_channel_02","followers":920.0,"title":"Second upload spike — insufficient samples to compute median","title_en":"Second upload spike — insufficient samples to compute median","title_zh":"第二条视频小爆发——但总样本不足，不估中位数","url":"https://example.com/yt/402","published_ts":1798156800.0,"published_date":"2026-12-25","views":18500.0,"likes":620.0,"comments":45.0,"shares":28.0,"bookmarks":90.0,"is_paid":false,"platform":"youtube"}]};
 
 const I18N = {
   en: {
     subtitle: "Open-source viral outlier radar & bilingual content war-room — zero subscriptions, zero guesswork",
     btnImport: "Import CSV / JSON",
+    btnPaste: "Paste Table",
     btnSample: "Sample CSV",
+    hotTitle: "Douyin & CN Hot Topics (Topic Inspiration)",
+    hotSourceBadge: "newsnow public API",
+    hotDouyin: "Douyin Hot",
+    hotWeibo: "Weibo Hot",
+    hotZhihu: "Zhihu Hot",
+    hotBili: "Bilibili Hot",
+    hotNote: "Click a platform above to fetch live trending topic keywords (topic names only; creator view medians require CSV/paste import).",
+    hotLoading: "Loading trending topics...",
+    hotFail: "Failed to load hot list: ",
+    hotCopied: "Copied topic keyword: ",
+    pasteTitle: "Paste Table Data (Excel / Feishu / WPS / CSV / TSV)",
+    pasteSub: "Paste rows directly copied from Excel, Feishu Base, Notion, or spreadsheets (supports tab-separated TSV & comma-separated CSV, Chinese/English headers, and 1.2万 / 3.5w / 12K shorthands). 100% local in browser.",
+    pastePlaceholder: "platform\tcreator\tfollowers\ttitle\tviews\tlikes\tcomments\tshares\tbookmarks\tis_paid\ndouyin\t小王聊效率\t8500\t为什么你做的PPT总像小学生作业？\t46500\t2120\t214\t490\t1820\t0",
+    btnFillSample: "Fill Douyin Sample",
+    btnCancel: "Cancel",
+    btnParsePaste: "Parse & Rank",
+    srcTitle: "Data Sources & Limits (Transparent White-Box Disclosure)",
+    srcBadge: "5 Sources",
+    srcColPlatform: "Data / Platform",
+    srcColSource: "Source / Endpoint",
+    srcColAccess: "Auth & Cost",
+    srcColLimit: "Scope & Limits",
     btnReset: "Reset Data",
     btnStar: "Star on GitHub",
     btnLiveSearch: "Search & Rank",
@@ -726,7 +859,30 @@ const I18N = {
   zh: {
     subtitle: "开源社媒异常爆款雷达与双语选题作战台 — 零订阅费、零黑箱编数、全平台通用",
     btnImport: "导入 CSV / JSON",
+    btnPaste: "粘贴表格",
     btnSample: "下载样例表",
+    hotTitle: "抖音 / 中文热榜（辅助选题词）",
+    hotSourceBadge: "newsnow 公开接口",
+    hotDouyin: "抖音热榜",
+    hotWeibo: "微博热搜",
+    hotZhihu: "知乎热榜",
+    hotBili: "B站热搜",
+    hotNote: "点击上方平台拉取实时热榜词（仅含热榜话题，不含单个抖音创作者播放量中位数；算异常爆款请用 CSV 或「粘贴表格」导入）。",
+    hotLoading: "正在拉取最新热榜...",
+    hotFail: "热榜拉取失败：",
+    hotCopied: "已复制热榜词：",
+    pasteTitle: "直接粘贴表格数据（Excel / 飞书多维表格 / WPS / CSV / TSV）",
+    pasteSub: "直接把 Excel、飞书、WPS 或表格软件里选中的几列粘贴到这里（自动识别 Tab 分隔 TSV 和逗号分隔 CSV、中英文列名及 1.2万 / 3.5w / 12K 缩写）。100% 仅在当前浏览器本地解析，不上传任何服务器。",
+    pastePlaceholder: "平台\t博主\t粉丝数\t标题\t播放量\t点赞\t评论\t转发\t收藏\t是否投流\n抖音\t小王聊效率\t8500\t为什么你做的PPT总像小学生作业？\t46500\t2120\t214\t490\t1820\t否",
+    btnFillSample: "填入抖音示例",
+    btnCancel: "取消",
+    btnParsePaste: "解析并出榜",
+    srcTitle: "数据源与边界说明（全透明白盒披露）",
+    srcBadge: "5 类来源",
+    srcColPlatform: "数据 / 平台",
+    srcColSource: "接口 / 数据来源",
+    srcColAccess: "登录与费用",
+    srcColLimit: "覆盖范围与限制",
     btnReset: "重置数据",
     btnStar: "去 GitHub 点星",
     btnLiveSearch: "全网搜索出榜",
@@ -1488,6 +1644,8 @@ function applyStaticI18n() {
   document.querySelectorAll("[data-i18n]").forEach(el => { el.textContent = t(el.dataset.i18n); });
   document.getElementById("searchInput").placeholder = t("searchPlaceholder");
   document.getElementById("liveQueryInput").placeholder = t("livePlaceholder");
+  const pt = document.getElementById("pasteTextarea");
+  if (pt) pt.placeholder = t("pastePlaceholder");
   const modeBadge = document.getElementById("liveModeBadge");
   modeBadge.className = "live-mode-badge " + (state.liveApi ? "online" : "static");
   document.getElementById("liveModeText").textContent = state.liveApi ? t("liveOnline") : t("liveStatic");
@@ -1514,8 +1672,69 @@ function updateAll(skipTranslate) {
   renderComparisons(res);
   renderTable(res);
   renderAudit(res);
+  renderSources();
   document.getElementById("promptOutput").value = buildPromptText(res);
   if (!skipTranslate) ensureVisibleTranslations(res);
+}
+
+function renderSources() {
+  const tbody = document.getElementById("sourcesTbody");
+  if (!tbody) return;
+  const rows = state.lang === "zh" ? [
+    ["X（原推特）账号时间线", "api.fxtwitter.com（FxEmbed 公开只读接口）", "免登录 / 免费", "仅公开原创新帖；上游偶有 404/500 抖动，已加缩页重试"],
+    ["赛道活跃创作者发现", "api.github.com（GitHub 公开创作者图谱）", "免登录 / 免费（匿名 60次/时）", "按仓库关键词提取公开绑定的 twitter_username"],
+    ["抖音 / 微博 / 知乎 / B站热榜", "newsnow.busiyi.world（公开热榜聚合接口）", "免登录 / 免费", "仅提供实时热榜话题词辅助选题，不含创作者播放量/中位数"],
+    ["抖音 / 小红书 / B站 / TikTok / YouTube 作品", "本地 CSV/JSON 导入 或 粘贴 Excel/飞书表格", "100% 本地 / 免费", "浏览器内存解析不上传；支持中文列名与 1.2万/3.5w/12K 缩写"],
+    ["默认演示榜单", "内置离线虚构样例数据（mira_builds、小王聊效率等）", "离线内置 / 免费", "仅用于界面与规则演示，样例链接为占位地址"],
+  ] : [
+    ["X (Twitter) Timelines", "api.fxtwitter.com (FxEmbed public read-only API)", "No login / Free", "Public original posts only; occasional upstream 404/500 hiccups"],
+    ["Niche Builder Discovery", "api.github.com (Public GitHub Builder Graph)", "No login / Free (60 req/hr)", "Reads publicly linked twitter_username from matching repos"],
+    ["Douyin / Weibo / Zhihu / Bilibili Hot Lists", "newsnow.busiyi.world (Public aggregator)", "No login / Free", "Trending topic titles only; no creator views or medians"],
+    ["Douyin / Xiaohongshu / Bilibili / TikTok / YouTube Posts", "Local CSV/JSON file or Paste TSV/CSV from Excel/Sheets", "100% Local / Free", "Parsed purely in browser memory; supports 1.2万 / 3.5w / 12K"],
+    ["Default Demo Leaderboard", "Built-in offline fixture dataset", "Offline / Free", "Illustrative placeholder links for instant UI preview"],
+  ];
+  tbody.innerHTML = rows.map(r => `<tr>
+    <td><strong>${esc(r[0])}</strong></td>
+    <td class="mono" style="font-size:12px">${esc(r[1])}</td>
+    <td><span class="badge b-gold">${esc(r[2])}</span></td>
+    <td style="font-size:12px;color:var(--text-muted)">${esc(r[3])}</td>
+  </tr>`).join("");
+}
+
+async function loadHotTopics(platform) {
+  const pid = platform || "douyin";
+  const listEl = document.getElementById("hotList");
+  const noteEl = document.getElementById("hotNote");
+  document.querySelectorAll("#hotPlatformChips button[data-hot]").forEach(b => {
+    b.classList.toggle("active", b.dataset.hot === pid);
+  });
+  listEl.innerHTML = `<span class="hot-note">${esc(t("hotLoading"))}</span>`;
+  try {
+    const url = state.liveApi
+      ? `/api/hot?platform=${encodeURIComponent(pid)}&count=15`
+      : `https://newsnow.busiyi.world/api/s?id=${encodeURIComponent(pid)}`;
+    const resp = await fetch(url);
+    const data = await resp.json();
+    if (!resp.ok || (state.liveApi && !data.ok)) throw new Error(data.error || ("HTTP " + resp.status));
+    const items = (data.items || []).slice(0, 15);
+    if (!items.length) throw new Error("Empty list");
+    listEl.innerHTML = items.map((it, i) => {
+      const title = String(it.title || "").trim();
+      const rank = it.rank || (i + 1);
+      return `<button type="button" class="hot-item" data-hot-title="${esc(title)}"><span class="hot-rank">${rank}</span><span>${esc(title)}</span></button>`;
+    }).join("");
+    listEl.querySelectorAll("button[data-hot-title]").forEach(btn => {
+      btn.addEventListener("click", async () => {
+        const title = btn.dataset.hotTitle || "";
+        if (!title) return;
+        try { await navigator.clipboard.writeText(title); } catch {}
+        showToast(t("hotCopied") + title);
+      });
+    });
+    noteEl.textContent = `${t("hotNote")} (${pid} · ${items.length} items · newsnow.busiyi.world)`;
+  } catch (err) {
+    listEl.innerHTML = `<span class="hot-note" style="color:var(--danger)">${esc(t("hotFail") + (err.message || err))}</span>`;
+  }
 }
 
 document.addEventListener("click", async (ev) => {
@@ -1535,8 +1754,8 @@ function showToast(msg) {
   el._timer = setTimeout(() => el.classList.remove("show"), 2600);
 }
 
-/* Client-side CSV / JSON parser for drag-and-drop */
-function parseCsvRows(text) {
+/* Client-side CSV / TSV / JSON parser for drag-and-drop & paste */
+function parseDelimitedRows(text, delim) {
   const rows = [];
   let row = [], cell = "", inQ = false;
   for (let i = 0; i < text.length; i++) {
@@ -1547,7 +1766,7 @@ function parseCsvRows(text) {
       else cell += ch;
     } else {
       if (ch === '"') inQ = true;
-      else if (ch === ',') { row.push(cell); cell = ""; }
+      else if (ch === delim) { row.push(cell); cell = ""; }
       else if (ch === '\n' || ch === '\r') {
         if (ch === '\r' && text[i + 1] === '\n') i++;
         row.push(cell);
@@ -1572,6 +1791,12 @@ function parseCsvRows(text) {
     for (const [canon, idx] of Object.entries(colMap)) obj[canon] = r[idx];
     return normalizeClientPost(obj);
   }).filter(Boolean);
+}
+
+function parseCsvRows(text) {
+  const firstLine = (String(text || "").split(/\r?\n/)[0] || "");
+  const delim = firstLine.includes("\t") ? "\t" : ",";
+  return parseDelimitedRows(text, delim);
 }
 
 function normalizeClientPost(raw) {
@@ -1832,6 +2057,48 @@ document.getElementById("btnSampleCsv").addEventListener("click", () => {
 });
 
 document.getElementById("fileInput").addEventListener("change", e => handleFile(e.target.files[0]));
+document.querySelectorAll("#hotPlatformChips button[data-hot]").forEach(btn => {
+  btn.addEventListener("click", () => loadHotTopics(btn.dataset.hot));
+});
+
+const pasteModal = document.getElementById("pasteModal");
+const openPaste = () => { pasteModal.classList.add("open"); document.getElementById("pasteTextarea").focus(); };
+const closePaste = () => { pasteModal.classList.remove("open"); };
+document.getElementById("btnPaste").addEventListener("click", openPaste);
+document.getElementById("btnClosePaste").addEventListener("click", closePaste);
+document.getElementById("btnCancelPaste").addEventListener("click", closePaste);
+pasteModal.addEventListener("click", e => { if (e.target === pasteModal) closePaste(); });
+document.getElementById("btnFillPasteSample").addEventListener("click", () => {
+  document.getElementById("pasteTextarea").value = [
+    "平台\t博主\t粉丝数\t标题\t链接\t发布日期\t播放量\t点赞\t评论\t转发\t收藏\t是否投流",
+    "抖音\t小王聊效率\t8500\t今天整理了一套桌面快捷方式合集\thttps://example.com/dy1\t2026-12-02\t2400\t68\t12\t9\t34\t否",
+    "抖音\t小王聊效率\t8500\t日常办公桌改造分享\thttps://example.com/dy2\t2026-12-05\t3100\t82\t9\t11\t45\t否",
+    "抖音\t小王聊效率\t8500\t为什么你做的汇报页总像AI塑料感？改掉这1个间距\thttps://example.com/dy3\t2026-12-10\t4.65万\t2120\t214\t490\t1820\t否",
+    "抖音\t小王聊效率\t8500\t周一开工日常记录\thttps://example.com/dy4\t2026-12-14\t1900\t45\t5\t2\t18\t否",
+    "抖音\t小王聊效率\t8500\t月薪5千和月薪3万写提示词差在哪？3秒对比\thttps://example.com/dy5\t2026-12-23\t3.98万\t1760\t168\t340\t1540\t否",
+    "抖音\t小王聊效率\t8500\t年末课程限时优惠入口\thttps://example.com/dy6\t2026-12-26\t7.8万\t310\t12\t6\t19\t是",
+  ].join("\n");
+});
+document.getElementById("btnApplyPaste").addEventListener("click", () => {
+  const txt = document.getElementById("pasteTextarea").value.trim();
+  if (!txt) { showToast(t("toastError") + "Empty input"); return; }
+  try {
+    const parsed = txt.startsWith("[") || txt.startsWith("{")
+      ? (JSON.parse(txt) || []).map(obj => normalizeClientPost(obj)).filter(Boolean)
+      : parseCsvRows(txt);
+    if (!parsed.length) throw new Error("No valid rows detected");
+    state.rawPosts = parsed;
+    state.referenceTs = Math.floor(Date.now() / 1000);
+    state.nicheContext = { label: state.lang === "zh" ? "粘贴表格导入" : "Pasted Table Import" };
+    state.platform = "all";
+    state.quality = "all";
+    updateAll();
+    closePaste();
+    showToast(t("toastImported") + parsed.length);
+  } catch (err) {
+    showToast(t("toastError") + (err.message || err));
+  }
+});
 const dz = document.getElementById("dropZone");
 ["dragenter","dragover"].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add("drag-over"); }));
 ["dragleave","drop"].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove("drag-over"); }));

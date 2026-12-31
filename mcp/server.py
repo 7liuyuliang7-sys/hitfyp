@@ -18,7 +18,7 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
 CLI = ROOT / "scripts" / "hitfyp.py"
-VERSION = "1.2.1"
+VERSION = "1.3.0"
 MAX_OUTPUT = 120_000
 MAX_MESSAGE = 1_000_000
 

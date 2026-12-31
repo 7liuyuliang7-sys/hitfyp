@@ -189,6 +189,18 @@ python3 -m unittest discover -s tests -v
 
 ---
 
+## Data Sources & Limits
+
+| Data / Platform | Source / Endpoint | Auth & Cost | Scope & Limits |
+| :--- | :--- | :--- | :--- |
+| **X (Twitter) Timelines** | `api.fxtwitter.com` (FxEmbed public read-only API) | No login / Free | Public original posts only; occasional upstream 404/500 hiccups |
+| **Niche Builder Discovery** | `api.github.com` (Public GitHub Builder Graph) | No login / Free (60 req/hr unauth) | Extracts publicly linked `twitter_username` from matching repos |
+| **Douyin / Weibo / Zhihu / Bilibili Hot Lists** | `newsnow.busiyi.world` (Public aggregator) | No login / Free | Trending topic titles only (`hitfyp.py hot douyin`); no creator views or medians |
+| **Douyin / Xiaohongshu / Bilibili / TikTok / YouTube Posts** | Local CSV/JSON upload or **Paste Table** (Excel/Feishu/WPS TSV or CSV) | 100% Local / Free | Parsed purely in browser memory; supports Chinese headers & `1.2万` / `3.5w` / `12K` |
+| **Default Demo Leaderboard** | Built-in offline fixture dataset | Offline / Free | Illustrative placeholder links for instant preview |
+
+---
+
 ## Security & Compliance
 
 - **Read-only & login-free**: Never asks for social credentials, cookies, or private API tokens.
